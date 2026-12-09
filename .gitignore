@@ -1,2 +1,13 @@
 # Personal Rust learning sandbox; not part of the product.
 /cheatsheets/
+
+# Rust build output
+/backend/target/
+
+# Local secrets and config (e.g. the ICS calendar URL)
+.env
+
+# SQLite database files (hold user PINs and data)
+*.db
+*.db-shm
+*.db-wal

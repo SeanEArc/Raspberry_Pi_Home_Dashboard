@@ -28,8 +28,8 @@ Get the tools and hardware ready before writing the mirror itself.
 
 ### 0.1 Dev setup and repo
 
-- [ ] On the Windows PC: set up WSL2 (Ubuntu) and Docker Desktop with the WSL backend; keep the repo inside WSL
-- [ ] Create one monorepo with two folders: `backend/` (cargo new) and `frontend/` (Vite React TS)
+- [x] On the Windows PC: set up WSL2 (Ubuntu) and Docker Desktop with the WSL backend; keep the repo inside WSL
+- [x] Create one monorepo with two folders: `backend/` (cargo new) and `frontend/` (Vite React TS)
 - [ ] Vite dev server forwards `/api` and `/ws` to Axum on your PC
 - [ ] In WSL, install `cross` and build a hello binary for `aarch64-unknown-linux-gnu`
 - [ ] Write a README stub: what the project is and how to run it
