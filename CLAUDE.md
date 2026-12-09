@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+A smart mirror dashboard. A Raspberry Pi 5 (4 GB) runs one Rust server that serves one React web app to two kinds of client: the mirror (Chromium kiosk on a portrait 32" monitor, at `/mirror`) and two phones (phone browser, at `/`). The phones add and complete todos, earn and spend points, and switch the mirror's page live. Everything runs on home Wi-Fi, with no cloud service.
+
+Source-of-truth docs. Read the relevant one before starting work:
+
+- [docs/PLAN.md](docs/PLAN.md): the full plan. It covers the design, feature list by phase, data model, API, sync model, tech-stack reasoning, and open questions.
+- [docs/Smart Mirror Phases.md](docs/Smart%20Mirror%20Phases.md): the working tracker. It shows the **current milestone**, each milestone's task list and "Done when" criteria, and the decisions log. Tick tasks and update the status table as work completes, and add new decisions to the log. (PLAN.md links to it as `PHASES.md`. That link is stale.)
+- [docs/DashboardUI.png](docs/DashboardUI.png): the chosen mirror design (Home page, Week ahead panel) at 2160 × 3840. Match it when you build mirror UI.
+
+## Current state
+
+- The current milestone is **0.1 Dev setup and repo**. `backend/` and `frontend/` exist but are empty, and nothing is committed yet.
+- `cheatsheets/` is a standalone Rust learning sandbox (a terminal demo plus `RUST_CHEAT_SHEET.md`), not product code, and the whole folder is gitignored. Its code is heavily commented for teaching, so keep that style there. Run it with `cargo run --manifest-path cheatsheets/Cargo.toml`.
+- The product has no build, lint, or test commands yet. Add them here once `backend/` and `frontend/` are scaffolded. The planned tooling is `cargo test`, `cargo clippy`, `rustfmt`, and the Vite build, with CI on GitHub Actions in milestone 1.9.
+
+## Architecture (planned and decided)
+
+**One Axum binary** serves `/api/*` (REST JSON), `/ws` (WebSocket), `/docs` (Swagger UI), and the built React app (`frontend/dist` via tower-http `ServeDir`) on port 8080. Don't split it into separate services, and don't add a native UI. Both are logged decisions.
+
+**Layout** (from PLAN.md):
+- `backend/src/`: `main.rs`, `routes/` (todos, points, rewards, calendar, weather, remote), `db/`, and `jobs/`. Migrations go in `backend/migrations/`.
+- `frontend/src/`: `mirror/` (the four mirror pages), `phone/` (lists, forms, remote), `api/` (generated types and TanStack Query hooks), and `shared/` (clock, weather, todo components).
+
+**Backend stack:** Axum, Tokio, sqlx + SQLite (`sqlx migrate`, compile-time checked SQL), serde, utoipa + utoipa-swagger-ui, dotenvy, tracing, reqwest, icalendar, chrono. Shared resources such as the DB pool live in `AppState`. One `AppError` enum implements `IntoResponse` and turns errors into JSON. Background refresh loops use `tokio::spawn` + `tokio::time::interval`: weather every 15 min (Open-Meteo, untested) and the calendar every 15–30 min, both cached server-side. Tests call the router in memory with `tower::ServiceExt::oneshot`.
+
+**Frontend stack:** Vite + React + TypeScript, React Router, TanStack Query, CSS Modules + CSS variables. TS API types are **generated** from utoipa's OpenAPI with openapi-typescript. Don't hand-write them.
+
+**Points, rewards, and the ledger.** This invariant spans several modules:
+- A balance is never stored. It is `SUM(delta)` over `point_ledger`, and every change is a row with a `reason` (completion, redemption, or adjustment) and a `ref_id`.
+- Completing a todo writes the `completions` row and the ledger row **in one transaction**. Unchecking adds a negative ledger row instead of deleting anything.
+- Whoever completes a todo gets the points, even if it was assigned to the other person.
+- Redeeming a reward checks the balance, writes a negative ledger row, and creates a `redemptions` voucher. `used_at` is set later when the voucher is used.
+- The leaderboard is a query over `point_ledger` for a day or week range, with no table of its own.
+- Tables: `users`, `todos` (with `assignee_id`, where null means shared), `completions`, `point_ledger`, `rewards`, `redemptions`. Columns are listed in PLAN.md.
+
+**Auth:** the phone picks a user and enters a 4-digit PIN. `POST /api/login` returns a random token, which the phone stores and sends as `Authorization: Bearer`. A custom extractor gives each handler the current user. This auth only prevents mix-ups between the two users on the home LAN. It is not a defense against attackers, so treat any exposure beyond the LAN (Tailscale in phase 2) as a separate security change.
+
+**Live sync:** after each write, the server sends a data-free event (`todos_changed`, `points_changed`, `rewards_changed`, `remote`) over a Tokio broadcast channel to every `/ws` client. Clients invalidate the matching TanStack Query cache and refetch, so REST stays the only source of truth. Clients reconnect and refetch everything after a drop. The mirror's state (page, paused or rotating, screen power) is held in server memory and changed with `POST /api/remote` (`goto`, `next`, `pause`, `resume`).
+
+**Calendar:** sits behind a `CalendarSource` trait. The MVP reads an ICS feed. TimeTree has no official API, so it may come later through the unofficial exporter or a calendar switch. How events are assigned to a person is still undecided (separate calendars or a title tag).
+
+**Mirror design:** a pure black background. Laid out on a 1440 × 2560 grid scaled 1.5× to 2160 × 3840. The middle stays empty so the glass shows your reflection.
+- The fixed Editorial top has a gold small-caps weekday, a large serif date, the time in italics, a gold rule, current weather, and a 5-day forecast.
+- The Halo bottom panel rotates every 10 s through Today, Week ahead, and Coming up, with page dots.
+- Fonts are Fraunces (serif) and Inter (all-caps labels), with warm off-white text and gold accent `#e9cba7`. Define them as CSS variables.
+- There are four pages (Home, Sean, Partner, Todos and leaderboard). Only the bottom panel changes between them, and per-person markers tag events and todos.
+
+**Build and deploy:** development runs in WSL2 on Windows, with the Axum server and Vite dev server side by side (Vite proxies `/api` and `/ws`). Pi builds are cross-compiled with `cross` for `aarch64-unknown-linux-gnu`, then the binary and `frontend/dist` are copied over. A systemd service runs the server, and the kiosk opens `http://localhost:8080/mirror`. RAM is the main constraint on the 4 GB Pi, so justify any new dependency or background process against it.
+
+**Unsettled:** PLAN.md lists open questions (point splitting, reward permissions, point resets, event-to-person mapping, and others) and placeholder values (10 default points, rotation interval). Ask instead of guessing when a task depends on one of them.
+
+## Repository rules
+
+1. **Check what exists and keep the end goal in view.** Before writing or changing code, search the repository for existing implementations and check how callers use them. Reuse or extend suitable code. Keep the current phase's deliverable in scope, and make sure the change supports the intended feature or product outcome.
+2. **Make the smallest production-ready change.** Use a simple folder structure with clear module responsibilities. Keep related code together, use meaningful names and straightforward control flow, and add layers or dependencies only when they solve a concrete need. Verify that the changed behavior works through the normal entry point.
+3. **Review every code change for security.** Review new and modified code before handing it off. Check the risks relevant to the change, including input validation, access control, secrets, sensitive data, and new dependencies. Fix issues the change introduces and flag any unresolved risks.
+
+When using an agentic workflow, pass these rules to every agent before it starts, and review the combined changes against them.

@@ -1,0 +1,173 @@
+# Smart Mirror Phases
+
+A working tracker for building the mirror. Update a milestone's status as you go, tick tasks off, and add notes, ideas and decisions as they come up. The full reasoning lives in [PLAN.md](PLAN.md).
+
+## Status overview
+
+Current focus: **0.1 Dev setup and repo**. Change a status as you go; the task lists for each milestone are in the phase sections below.
+
+| # | Milestone | Status | Done when |
+| --- | --- | --- | --- |
+| 0.1 | Dev setup and repo | Not started | Repo has `backend/` and `frontend/`, both run locally |
+| 0.2 | Pi setup | Not started | Pi boots into Chromium kiosk showing a test page |
+| 1.1 | Server skeleton | Not started | Axum serves `/api/health` and the React build, on the Pi |
+| 1.2 | Top section: date, time and weather | Not started | Mirror shows live time, date, weather and forecast |
+| 1.3 | Todos: planning, database and UI | Not started | You can add, complete and uncheck todos from a phone |
+| 1.4 | Points and leaderboard | Not started | Completing a todo adds points; Todos page shows the leaderboard |
+| 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
+| 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
+| 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
+| 1.8 | Live sync and remote | Not started | A phone change shows on the mirror in under a second; phone can switch pages |
+| 1.9 | MVP polish and backups | Not started | Nightly backup runs; you both use it for a full week |
+| 2 | Phase 2 | Not started | See Phase 2 below |
+| 3 | Phase 3 | Not started | See Phase 3 below |
+
+## Phase 0: Setup
+
+Get the tools and hardware ready before writing the mirror itself.
+
+### 0.1 Dev setup and repo
+
+- [ ] On the Windows PC: set up WSL2 (Ubuntu) and Docker Desktop with the WSL backend; keep the repo inside WSL
+- [ ] Create one monorepo with two folders: `backend/` (cargo new) and `frontend/` (Vite React TS)
+- [ ] Vite dev server forwards `/api` and `/ws` to Axum on your PC
+- [ ] In WSL, install `cross` and build a hello binary for `aarch64-unknown-linux-gnu`
+- [ ] Write a README stub: what the project is and how to run it
+
+### 0.2 Pi setup
+
+- [ ] Flash Raspberry Pi OS (64-bit) and enable SSH
+- [ ] Give the Pi a fixed IP with a DHCP reservation in the router; set its hostname to `mirror`
+- [ ] Rotate the display to portrait on the 32" monitor (2160 × 3840 if it's 4K; drop to 1440 × 2560 if the kiosk feels sluggish)
+- [ ] Boot into Chromium kiosk showing a test page
+- [ ] Copy the hello binary to the Pi and run it as a systemd service
+
+Notes:
+
+-
+
+## Phase 1: MVP
+
+The MVP is done when you both use the mirror and your phones for todos and points for a full week without touching a laptop.
+
+### 1.1 Server skeleton
+
+- [ ] Axum app with `AppState`, `tracing` logging, and config from `.env` (dotenvy)
+- [ ] SQLite with sqlx: connection pool and first migration (`users` table)
+- [ ] `GET /api/health` returns OK
+- [ ] Serve the React build with tower-http `ServeDir`; `/mirror` and `/` routes in React Router
+- [ ] `AppError` type that turns errors into JSON responses
+- [ ] Deploy to the Pi and open it in the kiosk
+
+### 1.2 Top section: date, time and weather
+
+- [ ] Clock and date component (updates every second)
+- [ ] Background job fetches weather every 15 minutes and caches it
+- [ ] `GET /api/weather` returns current conditions and a 5-day forecast
+- [ ] Layout shell: Editorial top (date, time, weather, forecast) and Halo rotating panel at the bottom
+- [ ] Design tokens as CSS variables (fonts, colors, sizes)
+
+### 1.3 Todos: planning, database and UI
+
+- [ ] Plan the todo rules (who can assign, scopes, default points) and sketch the database tables before coding
+- [ ] Migrations for `todos` and `completions`
+- [ ] PIN login: `POST /api/login` returns a token; Bearer token extractor gives handlers the current user
+- [ ] Endpoints: list, create, update, delete, complete, uncheck
+- [ ] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript
+- [ ] Phone UI: today, this week, upcoming lists; add todo form with points and assignee; tap to complete
+- [ ] Tests for create, complete and uncheck
+
+### 1.4 Points and leaderboard
+
+- [ ] `point_ledger` migration; completion and ledger row written in one transaction
+- [ ] Unchecking writes a negative ledger row
+- [ ] `GET /api/points` (balances) and `GET /api/leaderboard?range=day|week`
+- [ ] Todos and leaderboard mirror page: open, completed today and this week, points per person
+
+### 1.5 Rewards
+
+- [ ] `rewards` and `redemptions` migrations
+- [ ] Create and list rewards; redeem checks balance and deducts points
+- [ ] Phone: rewards list, redeem button, "my vouchers" with a Use button
+
+### 1.6 Calendar (TimeTree or ICS)
+
+- [ ] TimeTree spike: try the unofficial TimeTree Exporter on your real calendar; if it works reliably, use its ICS output as the source
+- [ ] Put the calendar behind one `CalendarSource` trait so TimeTree, Google or any ICS feed can be swapped later
+- [ ] Pick a calendar with an ICS link for now (Google or iCloud) while the TimeTree decision is open
+- [ ] Background job fetches and parses the ICS every 15 to 30 minutes
+- [ ] Decide how events map to a person (separate calendars or a title tag)
+- [ ] `GET /api/events?from=&to=` returns events tagged with person
+- [ ] Events listed in the Today schedule and Week ahead strip, with a marker per person
+
+### 1.7 Personal pages
+
+- [ ] Sean page: Sean's events, todos, balance and affordable rewards
+- [ ] Partner page: the same for her; her name and colors in settings
+- [ ] Page rotation on the mirror with a configurable interval
+
+### 1.8 Live sync and remote
+
+- [ ] `/ws` WebSocket with a Tokio broadcast channel
+- [ ] Broadcast `todos_changed`, `points_changed`, `rewards_changed` after writes
+- [ ] Clients invalidate TanStack Query caches on events and reconnect after drops
+- [ ] Mirror state in memory; `POST /api/remote` for goto, next, pause, resume
+- [ ] Phone Remote tab showing the current page
+
+### 1.9 MVP polish and backups
+
+- [ ] Nightly SQLite backup (copy the file with a date stamp, keep 14)
+- [ ] Server and kiosk restart automatically after a crash or power cut
+- [ ] Check RAM use on the Pi and note it here
+- [ ] One full week of real use; write down what to change
+- [ ] Add rustfmt, clippy, and a GitHub Actions workflow that runs `cargo test`, `cargo clippy` and the web build
+
+Notes:
+
+-
+
+## Phase 2: Calendar, routines and control
+
+- [ ] Decide TimeTree vs moving the shared calendar (research first)
+- [ ] If TimeTree: scheduled export job writing ICS, with a slow refresh and failure alerts
+- [ ] Repeating todos (daily, weekly, specific weekdays)
+- [ ] Screen on and off from the phone, plus a night schedule
+- [ ] Tailscale on the Pi and both phones; HTTPS through Tailscale
+- [ ] Installable phone app (PWA) with vite-plugin-pwa
+- [ ] Settings page: names, colors, rotation interval, default points
+
+Notes:
+
+-
+
+## Phase 3: Voice and game extras
+
+- [ ] Pick a USB microphone and speaker
+- [ ] Wake word and speech-to-text (Whisper tiny or base) as a separate process
+- [ ] Keyword commands first: "next page", "what's on today"
+- [ ] llama.cpp server with a 1B model; turn speech into structured commands from a fixed list
+- [ ] Text-to-speech replies (Piper)
+- [ ] Measure RAM with everything running; decide if the mirror needs a native UI or a bigger Pi
+- [ ] Streaks, badges and a weekly winner
+
+Notes:
+
+-
+
+## Ideas and decisions
+
+### Ideas backlog
+
+- Motion sensor to wake the screen
+- Other screen sizes or a landscape layout
+- More household members
+- Media mode: the phone remote sends a YouTube or web link and the mirror shows it full screen, with a Back to dashboard button
+
+### Decisions log
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| Dec 7, 2026 | Rust (Axum) backend, React + TypeScript frontend | Rust experience for future jobs; small RAM footprint on the 4 GB Pi |
+| Dec 7, 2026 | One server for dashboard, todos and points | Simpler on a Pi; no benefit from a separate API |
+| Dec 7, 2026 | Editorial top, Halo bottom design, portrait 32" | Picked from the design canvas |
+| Dec 7, 2026 | Calendar through an ICS feed first; TimeTree decided later | TimeTree has no official public API |
