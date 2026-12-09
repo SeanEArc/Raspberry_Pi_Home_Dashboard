@@ -4,11 +4,11 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **0.1 Dev setup and repo**. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **0.2 Pi setup**. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
-| 0.1 | Dev setup and repo | Not started | Repo has `backend/` and `frontend/`, both run locally |
+| 0.1 | Dev setup and repo | In progress | Repo has `backend/` and `frontend/`, both run locally |
 | 0.2 | Pi setup | Not started | Pi boots into Chromium kiosk showing a test page |
 | 1.1 | Server skeleton | Not started | Axum serves `/api/health` and the React build, on the Pi |
 | 1.2 | Top section: date, time and weather | Not started | Mirror shows live time, date, weather and forecast |
@@ -30,9 +30,9 @@ Get the tools and hardware ready before writing the mirror itself.
 
 - [x] On the Windows PC: set up WSL2 (Ubuntu) and Docker Desktop with the WSL backend; keep the repo inside WSL
 - [x] Create one monorepo with two folders: `backend/` (cargo new) and `frontend/` (Vite React TS)
-- [ ] Vite dev server forwards `/api` and `/ws` to Axum on your PC
-- [ ] In WSL, install `cross` and build a hello binary for `aarch64-unknown-linux-gnu`
-- [ ] Write a README stub: what the project is and how to run it
+- [x] Vite dev server forwards `/api` and `/ws` to Axum on your PC
+- [x] In WSL, install `cross` and build a hello binary for `aarch64-unknown-linux-gnu`
+- [ ] Write a README stub: what the project is and how to run it *(postponed: write it once more pieces exist, such as the real server, the Pi deploy and the env config, so it documents actual commands)*
 
 ### 0.2 Pi setup
 

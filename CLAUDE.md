@@ -14,9 +14,11 @@ Source-of-truth docs. Read the relevant one before starting work:
 
 ## Current state
 
-- The current milestone is **0.1 Dev setup and repo**. `backend/` and `frontend/` exist but are empty, and nothing is committed yet.
+- The current milestone is **0.2 Pi setup**. 0.1 is done except the README stub, which is postponed until more pieces exist. `backend/src/main.rs` is a throwaway test server (`/api/health` and a `/ws` echo on `127.0.0.1:8080`) that milestone 1.1 replaces. `frontend/` is the untouched Vite React TS template plus the dev proxy in `vite.config.ts`.
 - `cheatsheets/` is a standalone Rust learning sandbox (a terminal demo plus `RUST_CHEAT_SHEET.md`), not product code, and the whole folder is gitignored. Its code is heavily commented for teaching, so keep that style there. Run it with `cargo run --manifest-path cheatsheets/Cargo.toml`.
-- The product has no build, lint, or test commands yet. Add them here once `backend/` and `frontend/` are scaffolded. The planned tooling is `cargo test`, `cargo clippy`, `rustfmt`, and the Vite build, with CI on GitHub Actions in milestone 1.9.
+- Dev: run `cargo run` in `backend/` and `npm run dev` in `frontend/`, then open `http://localhost:5173`. Vite proxies `/api` and `/ws` to `127.0.0.1:8080`. Use the IP and not `localhost`, because Node may resolve `localhost` to IPv6.
+- Pi build: `cross build --release --target aarch64-unknown-linux-gnu` in `backend/` (needs Docker running). The output is `backend/target/aarch64-unknown-linux-gnu/release/mirror-server`.
+- There are no tests or lint setup yet. The planned tooling is `cargo test`, `cargo clippy`, `rustfmt`, and the Vite build, with CI on GitHub Actions in milestone 1.9.
 
 ## Architecture (planned and decided)
 
