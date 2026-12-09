@@ -4,14 +4,14 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **0.2 Pi setup**. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **0.2 Pi setup** (paused until the Pi is out). 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
 | 0.1 | Dev setup and repo | In progress | Repo has `backend/` and `frontend/`, both run locally |
 | 0.2 | Pi setup | Not started | Pi boots into Chromium kiosk showing a test page |
-| 1.1 | Server skeleton | Not started | Axum serves `/api/health` and the React build, on the Pi |
-| 1.2 | Top section: date, time and weather | Not started | Mirror shows live time, date, weather and forecast |
+| 1.1 | Server skeleton | In progress | Axum serves `/api/health` and the React build, on the Pi |
+| 1.2 | Top section: date, time and weather | Done | Mirror shows live time, date, weather and forecast |
 | 1.3 | Todos: planning, database and UI | Not started | You can add, complete and uncheck todos from a phone |
 | 1.4 | Points and leaderboard | Not started | Completing a todo adds points; Todos page shows the leaderboard |
 | 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
@@ -40,6 +40,7 @@ Get the tools and hardware ready before writing the mirror itself.
 - [ ] Give the Pi a fixed IP with a DHCP reservation in the router; set its hostname to `mirror`
 - [ ] Rotate the display to portrait on the 32" monitor (2160 × 3840 if it's 4K; drop to 1440 × 2560 if the kiosk feels sluggish)
 - [ ] Boot into Chromium kiosk showing a test page
+- [ ] Hide the mouse cursor in the kiosk (for example with `unclutter`, or the kiosk's own setting). The mirror page doesn't hide it, so it stays visible during development
 - [ ] Copy the hello binary to the Pi and run it as a systemd service
 
 Notes:
@@ -52,20 +53,20 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 ### 1.1 Server skeleton
 
-- [ ] Axum app with `AppState`, `tracing` logging, and config from `.env` (dotenvy)
-- [ ] SQLite with sqlx: connection pool and first migration (`users` table)
-- [ ] `GET /api/health` returns OK
-- [ ] Serve the React build with tower-http `ServeDir`; `/mirror` and `/` routes in React Router
-- [ ] `AppError` type that turns errors into JSON responses
-- [ ] Deploy to the Pi and open it in the kiosk
+- [x] Axum app with `AppState`, `tracing` logging, and config from `.env` (dotenvy)
+- [x] SQLite with sqlx: connection pool and first migration (`users` table)
+- [x] `GET /api/health` returns OK
+- [x] Serve the React build with tower-http `ServeDir`; `/mirror` and `/` routes in React Router
+- [x] `AppError` type that turns errors into JSON responses
+- [ ] Deploy to the Pi and open it in the kiosk *(waits for 0.2 Pi setup)*
 
 ### 1.2 Top section: date, time and weather
 
-- [ ] Clock and date component (updates every second)
-- [ ] Background job fetches weather every 15 minutes and caches it
-- [ ] `GET /api/weather` returns current conditions and a 5-day forecast
-- [ ] Layout shell: Editorial top (date, time, weather, forecast) and Halo rotating panel at the bottom
-- [ ] Design tokens as CSS variables (fonts, colors, sizes)
+- [x] Clock and date component (updates every second)
+- [x] Background job fetches weather every 15 minutes and caches it
+- [x] `GET /api/weather` returns current conditions and a 5-day forecast
+- [x] Layout shell: Editorial top (date, time, weather, forecast) and Halo rotating panel at the bottom
+- [x] Design tokens as CSS variables (fonts, colors, sizes)
 
 ### 1.3 Todos: planning, database and UI
 
@@ -171,3 +172,6 @@ Notes:
 | Dec 7, 2026 | One server for dashboard, todos and points | Simpler on a Pi; no benefit from a separate API |
 | Dec 7, 2026 | Editorial top, Halo bottom design, portrait 32" | Picked from the design canvas |
 | Dec 7, 2026 | Calendar through an ICS feed first; TimeTree decided later | TimeTree has no official public API |
+| Dec 8, 2026 | Weather location and unit (°F default) live in `backend/.env`, not in code | The location is private; `.env` is gitignored |
+| Dec 8, 2026 | Fonts are self-hosted from npm (`@fontsource-variable`), not loaded from Google Fonts | The mirror should not depend on an outside font server |
+| Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

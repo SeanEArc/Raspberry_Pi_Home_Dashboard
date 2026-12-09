@@ -1,0 +1,27 @@
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.stage {
+  position: relative;
+  flex-shrink: 0;
+  transform-origin: top center;
+}
+
+.editorial {
+  padding: 95px var(--space-page-x) 0;
+}
+
+.rule {
+  width: 140px;
+  height: 0;
+  margin: 52px auto 50px;
+  border: 0;
+  border-top: 2px solid var(--color-gold);
+  opacity: 0.45;
+}

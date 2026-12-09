@@ -1,0 +1,196 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "mirror-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness check: the server is up.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/weather": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "summary": "Current conditions and a 5-day forecast, from the server's cache.",
+        "operationId": "get_weather",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No weather yet: the first fetch has not finished, or no location is set"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Condition": {
+        "type": "object",
+        "required": [
+          "label",
+          "icon"
+        ],
+        "properties": {
+          "icon": {
+            "$ref": "#/components/schemas/Icon"
+          },
+          "label": {
+            "type": "string",
+            "description": "Short text for the mirror, such as \"Partly cloudy\"."
+          }
+        }
+      },
+      "CurrentWeather": {
+        "type": "object",
+        "required": [
+          "temperature",
+          "condition"
+        ],
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "temperature": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "DailyForecast": {
+        "type": "object",
+        "required": [
+          "date",
+          "high",
+          "low",
+          "condition"
+        ],
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "date": {
+            "type": "string",
+            "description": "Local date at the configured location, `YYYY-MM-DD`."
+          },
+          "high": {
+            "type": "number",
+            "format": "double"
+          },
+          "low": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "DayRange": {
+        "type": "object",
+        "required": [
+          "high",
+          "low"
+        ],
+        "properties": {
+          "high": {
+            "type": "number",
+            "format": "double"
+          },
+          "low": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "Icon": {
+        "type": "string",
+        "description": "Which icon the mirror draws.",
+        "enum": [
+          "clear",
+          "clear-night",
+          "partly-cloudy",
+          "cloudy",
+          "fog",
+          "rain",
+          "snow",
+          "thunder"
+        ]
+      },
+      "Unit": {
+        "type": "string",
+        "enum": [
+          "fahrenheit",
+          "celsius"
+        ]
+      },
+      "Weather": {
+        "type": "object",
+        "description": "What `GET /api/weather` returns. Temperatures are in `unit`.",
+        "required": [
+          "unit",
+          "current",
+          "today",
+          "forecast"
+        ],
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/CurrentWeather"
+          },
+          "forecast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyForecast"
+            },
+            "description": "The next 5 days, starting tomorrow."
+          },
+          "today": {
+            "$ref": "#/components/schemas/DayRange",
+            "description": "Today's high and low."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          }
+        }
+      }
+    }
+  }
+}

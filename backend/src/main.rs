@@ -1,29 +1,88 @@
-use axum::{
-    Router,
-    extract::ws::{WebSocket, WebSocketUpgrade},
-    response::Response,
-    routing::get,
-};
+mod config;
+mod db;
+mod error;
+mod jobs;
+mod routes;
+mod state;
+mod weather;
+
+use tracing_subscriber::EnvFilter;
+use utoipa::OpenApi;
+
+use crate::{config::Config, state::AppState};
 
 #[tokio::main]
 async fn main() {
-    let app = Router::new()
-        .route("/api/health", get(|| async { "ok" }))
-        .route("/ws", get(ws_handler));
+    // `mirror-server --openapi` prints the API spec and exits. The frontend's
+    // `npm run gen:api` uses it to generate TypeScript types.
+    if std::env::args().any(|arg| arg == "--openapi") {
+        println!(
+            "{}",
+            routes::ApiDoc::openapi()
+                .to_pretty_json()
+                .expect("spec serializes")
+        );
+        return;
+    }
 
-    // Loopback only in dev: Vite is the only thing that talks to it.
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    // A missing .env is fine: on the Pi the settings can come from systemd.
+    dotenvy::dotenv().ok();
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into()))
+        .init();
+
+    if let Err(e) = run().await {
+        tracing::error!("{e}");
+        std::process::exit(1);
+    }
 }
 
-async fn ws_handler(ws: WebSocketUpgrade) -> Response {
-    ws.on_upgrade(echo)
-}
+async fn run() -> Result<(), String> {
+    let config = Config::from_env()?;
 
-async fn echo(mut socket: WebSocket) {
-    while let Some(Ok(msg)) = socket.recv().await {
-        if socket.send(msg).await.is_err() {
-            break;
+    let db = db::connect(&config.database_path)
+        .await
+        .map_err(|e| format!("database {}: {e}", config.database_path.display()))?;
+    let state = AppState::new(db);
+
+    match config.weather {
+        Some(weather) => {
+            tokio::spawn(jobs::weather::run(state.clone(), weather));
+        }
+        None => {
+            tracing::warn!("WEATHER_LATITUDE and WEATHER_LONGITUDE are not set; weather is off")
         }
     }
+
+    let app = routes::router(state, &config.static_dir);
+    let listener = tokio::net::TcpListener::bind(config.bind_addr)
+        .await
+        .map_err(|e| format!("cannot listen on {}: {e}", config.bind_addr))?;
+    tracing::info!("listening on http://{}", config.bind_addr);
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .map_err(|e| format!("server error: {e}"))
+}
+
+/// Resolves on Ctrl+C or SIGTERM (what systemd sends on stop), so in-flight
+/// requests finish and SQLite closes cleanly.
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c().await.ok();
+    };
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut sig) => {
+                sig.recv().await;
+            }
+            Err(_) => std::future::pending().await,
+        }
+    };
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("shutting down");
 }

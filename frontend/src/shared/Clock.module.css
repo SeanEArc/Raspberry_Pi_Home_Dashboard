@@ -1,0 +1,31 @@
+.clock {
+  text-align: center;
+}
+
+.weekday {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  /* Tracking adds space after the last letter; shift back so it stays centered. */
+  margin-right: -0.42em;
+}
+
+.date {
+  margin-top: 22px;
+  font-size: 178px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.time {
+  margin-top: 12px;
+  font-size: 84px;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--color-text-soft);
+}

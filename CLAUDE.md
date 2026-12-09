@@ -14,11 +14,15 @@ Source-of-truth docs. Read the relevant one before starting work:
 
 ## Current state
 
-- The current milestone is **0.2 Pi setup**. 0.1 is done except the README stub, which is postponed until more pieces exist. `backend/src/main.rs` is a throwaway test server (`/api/health` and a `/ws` echo on `127.0.0.1:8080`) that milestone 1.1 replaces. `frontend/` is the untouched Vite React TS template plus the dev proxy in `vite.config.ts`.
+- The current milestone is **0.2 Pi setup**, paused until the Pi is out. 0.1 is done except the README stub, which is postponed. 1.1 (server skeleton) and 1.2 (top section) are built and run in dev; only the 1.1 "deploy to the Pi" step is left. Events (1.6) and todos (1.3) don't exist yet, so the Halo panel shows empty states.
 - `cheatsheets/` is a standalone Rust learning sandbox (a terminal demo plus `RUST_CHEAT_SHEET.md`), not product code, and the whole folder is gitignored. Its code is heavily commented for teaching, so keep that style there. Run it with `cargo run --manifest-path cheatsheets/Cargo.toml`.
-- Dev: run `cargo run` in `backend/` and `npm run dev` in `frontend/`, then open `http://localhost:5173`. Vite proxies `/api` and `/ws` to `127.0.0.1:8080`. Use the IP and not `localhost`, because Node may resolve `localhost` to IPv6.
-- Pi build: `cross build --release --target aarch64-unknown-linux-gnu` in `backend/` (needs Docker running). The output is `backend/target/aarch64-unknown-linux-gnu/release/mirror-server`.
-- There are no tests or lint setup yet. The planned tooling is `cargo test`, `cargo clippy`, `rustfmt`, and the Vite build, with CI on GitHub Actions in milestone 1.9.
+- Dev: copy `backend/.env.example` to `backend/.env` and set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (weather stays off without them). Run `cargo run` in `backend/` and `npm run dev` in `frontend/`, then open `http://localhost:5173/mirror`. Vite proxies `/api` and `/ws` to `127.0.0.1:8080`. Use the IP and not `localhost`, because Node may resolve `localhost` to IPv6.
+- Backend checks, in `backend/`: `cargo test`, `cargo clippy --all-targets`, `cargo fmt`. Tests call the router in memory against an in-memory SQLite.
+- Frontend checks, in `frontend/`: `npm run build` (type-checks too) and `npm run lint`.
+- API types: after changing a handler or response type, annotate it with `#[utoipa::path]`, list it in `ApiDoc` in `backend/src/routes/mod.rs`, then run `npm run gen:api` in `frontend/`. That regenerates `src/api/openapi.json` and `src/api/schema.d.ts`; commit both.
+- Production-style run: `npm run build` in `frontend/`, then `cargo run` in `backend/`. Axum serves `frontend/dist` (`STATIC_DIR`) at `http://127.0.0.1:8080/mirror`.
+- Pi build: `cross build --release --target aarch64-unknown-linux-gnu` in `backend/` (needs Docker running). The output is `backend/target/aarch64-unknown-linux-gnu/release/mirror-server`. On the Pi, set `BIND_ADDR=0.0.0.0:8080` so phones can connect.
+- There's no CI yet; GitHub Actions comes in milestone 1.9.
 
 ## Architecture (planned and decided)
 
