@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.3 Todos** (backend and Swagger UI done; phone UI built and waiting for a test on a real phone). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.4 Points and leaderboard** (the ledger writes were built in 1.3; the points and leaderboard endpoints and the mirror's Todos page are next). 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -12,8 +12,8 @@ Current focus: **1.3 Todos** (backend and Swagger UI done; phone UI built and wa
 | 0.2 | Pi setup | Not started | Pi boots into Chromium kiosk showing a test page |
 | 1.1 | Server skeleton | In progress | Axum serves `/api/health` and the React build, on the Pi |
 | 1.2 | Top section: date, time and weather | Done | Mirror shows live time, date, weather and forecast |
-| 1.3 | Todos: planning, database and UI | In progress | You can add, complete and uncheck todos from a phone |
-| 1.4 | Points and leaderboard | Not started | Completing a todo adds points; Todos page shows the leaderboard |
+| 1.3 | Todos: planning, database and UI | Done | You can add, complete and uncheck todos from a phone |
+| 1.4 | Points and leaderboard | In progress | Completing a todo adds points; Todos page shows the leaderboard |
 | 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
 | 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
 | 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
@@ -77,13 +77,13 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Repeating todos: repeat rule on todos, completion advances due_date, skip or move the next occurrence, end date (moved up from Phase 2)
 - [x] Endpoints: list, create, update, delete, complete, uncheck, skip, move
 - [x] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript
-- [ ] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner *(built in `frontend/src/phone/`; tick after trying it on a phone)*
+- [x] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner *(built in `frontend/src/phone/`; tested on a real phone Dec 12, 2026)*
 - [x] Tests for create, complete and uncheck, including split points and repeat advance, skip, move and uncheck
 
 ### 1.4 Points and leaderboard
 
-- [ ] ~~`point_ledger` migration~~ *(built in 1.3)*; completion and ledger row written in one transaction
-- [ ] Unchecking writes a negative ledger row
+- [x] ~~`point_ledger` migration~~; completion and ledger row written in one transaction *(both built in 1.3)*
+- [x] Unchecking writes a negative ledger row *(built in 1.3)*
 - [ ] `GET /api/points` (balances) and `GET /api/leaderboard?range=day|week`
 - [ ] Todos and leaderboard mirror page: open, completed today and this week, points per person
 
@@ -127,7 +127,13 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 Notes:
 
--
+- **Testing on a phone:** run `npm run dev -- --host` in `frontend/` (only on home Wi-Fi), start the backend, and open `http://<PC's LAN IP>:5173/` on the phone. Vite passes `/api` to the backend, so the backend stays on `127.0.0.1:8080`.
+- **Dev PC changes made for phone testing (Dec 12, 2026). Undo them when phone development is done, at the latest once the Pi serves the app.** Run the commands in Windows PowerShell as administrator:
+  - Windows firewall rule "Vite dev (5173)", inbound TCP 5173, Private networks only. Remove: `Remove-NetFirewallRule -DisplayName "Vite dev (5173)"`
+  - Hyper-V (WSL) firewall rule `ViteDev5173`, inbound TCP 5173, **all networks**. Remove: `Remove-NetFirewallHyperVRule -Name ViteDev5173`. Until then, limit it to home: `Set-NetFirewallHyperVRule -Name ViteDev5173 -Profiles Private`
+  - WSL mirrored networking in `%USERPROFILE%\.wslconfig` (`networkingMode=mirrored`). It's harmless to keep. To undo, delete the file and run `wsl --shutdown`. With it on, WSL and Windows share ports
+  - Windows service `PEMHTTPD-x64` (Apache from the EDB PostgreSQL installer) stopped and set to Manual. It listened on `0.0.0.0:8080` for the whole network and blocked the backend. Leave it off unless Postgres Enterprise Manager is needed; to restore: `Set-Service PEMHTTPD-x64 -StartupType Automatic; Start-Service PEMHTTPD-x64`
+  - The home network profile was switched from Public to Private. That's the right setting at home; keep it
 
 ## Phase 2: Calendar, routines and control
 
