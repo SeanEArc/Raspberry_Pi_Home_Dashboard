@@ -86,6 +86,7 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Unchecking writes a negative ledger row *(built in 1.3)*
 - [x] `GET /api/points` (balances, no login so the mirror can read them) ~~and `GET /api/leaderboard?range=day|week`~~ *(leaderboard dropped)*
 - [x] Weeks run Sunday to Saturday: the phone's This week and Done lists follow it
+- [x] Home page shows todos: Today's To do, Week ahead's next 7 days (matching its day strip), and Coming up's due this week and later this month
 - [ ] Todos mirror page at `/mirror/todos`: open todos today and this week, done today and this week with who did them, and each person's balance *(built and checked in a browser; tick after a look on the mirror screen)*
 
 ### 1.5 Rewards

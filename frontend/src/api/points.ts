@@ -15,3 +15,11 @@ export function usePoints() {
     refetchInterval: 60 * 1000,
   })
 }
+
+/** Each person by user id, with their name, marker color and balance. */
+export type People = Map<number, Balance>
+
+export function usePeople(): People {
+  const balances = usePoints().data ?? []
+  return new Map(balances.map((person) => [person.user_id, person]))
+}

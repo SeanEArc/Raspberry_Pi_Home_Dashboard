@@ -20,7 +20,7 @@ export function todayIso(): string {
   return toIso(new Date())
 }
 
-function addDays(iso: string, days: number): string {
+export function addDays(iso: string, days: number): string {
   const date = fromIso(iso)
   date.setDate(date.getDate() + days)
   return toIso(date)
@@ -28,11 +28,11 @@ function addDays(iso: string, days: number): string {
 
 /** "Thu 17" within the next week, "Mon, Dec 21" further out or in the past. */
 export function shortDate(iso: string, today = todayIso()): string {
+  const date = fromIso(iso)
   const near = iso >= today && iso <= addDays(today, 6)
-  return fromIso(iso).toLocaleDateString(
-    'en-US',
-    near ? { weekday: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' },
-  )
+  // Built by hand: browsers disagree on the order of { weekday, day } alone.
+  if (near) return `${date.toLocaleDateString('en-US', { weekday: 'short' })} ${date.getDate()}`
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
 }
 
 /** "Today", "Tomorrow", "Overdue · Mon, Dec 14", or a short date. */

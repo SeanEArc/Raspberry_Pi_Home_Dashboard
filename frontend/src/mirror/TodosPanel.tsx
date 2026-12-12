@@ -1,16 +1,11 @@
-import type { ReactNode } from 'react'
-
-import { type Balance, usePoints } from '../api/points'
-import type { CompletedTodo, Todo } from '../api/todos'
+import { type People, usePeople } from '../api/points'
+import type { CompletedTodo } from '../api/todos'
 import { useTodos } from '../api/todos'
-import { dueLabel, toIso, todayIso } from '../shared/dates'
+import { toIso, todayIso } from '../shared/dates'
 import halo from './HaloPanel.module.css'
+import { Marker, OpenTodos, Rows } from './TodoRows'
+import rows from './TodoRows.module.css'
 import styles from './TodosPanel.module.css'
-
-/** Rows per column; the rest are counted in a "+N more" line. */
-const MAX_ROWS = 6
-
-type People = Map<number, Balance>
 
 /**
  * The Todos page's bottom panel: each person's point balance, open todos for
@@ -18,8 +13,7 @@ type People = Map<number, Balance>
  */
 export default function TodosPanel() {
   const lists = useTodos().data
-  const balances = usePoints().data ?? []
-  const people: People = new Map(balances.map((person) => [person.user_id, person]))
+  const people = usePeople()
 
   const today = todayIso()
   const open = [...(lists?.today ?? []), ...(lists?.week ?? [])]
@@ -33,7 +27,7 @@ export default function TodosPanel() {
       </div>
 
       <ol className={styles.balances}>
-        {balances.map((person) => (
+        {[...people.values()].map((person) => (
           <li key={person.user_id} className={styles.person}>
             <Marker person={person} />
             <span className={styles.name}>{person.name}</span>
@@ -48,17 +42,7 @@ export default function TodosPanel() {
       <div className={halo.columns}>
         <div>
           <h3 className={halo.label}>To do · today and this week</h3>
-          <Rows
-            items={open}
-            empty="Nothing to do"
-            render={(todo: Todo) => (
-              <li key={todo.id} className={styles.row}>
-                <Marker person={todo.assignee_id == null ? undefined : people.get(todo.assignee_id)} />
-                <span className={styles.title}>{todo.title}</span>
-                <span className={styles.meta}>{dueLabel(todo.due_date, today)}</span>
-              </li>
-            )}
-          />
+          <OpenTodos todos={open} empty="Nothing to do" people={people} today={today} />
         </div>
 
         <div>
@@ -69,10 +53,10 @@ export default function TodosPanel() {
             items={done}
             empty="Nothing done yet"
             render={(entry: CompletedTodo) => (
-              <li key={entry.completion_id} className={styles.row}>
+              <li key={entry.completion_id} className={rows.row}>
                 <Marker person={people.get(entry.completed_by)} />
-                <span className={`${styles.title} ${styles.doneTitle}`}>{entry.title}</span>
-                <span className={styles.meta}>
+                <span className={`${rows.title} ${rows.doneTitle}`}>{entry.title}</span>
+                <span className={rows.meta}>
                   {whoDid(entry, people)} · {doneDay(entry.completed_at, today)}
                 </span>
               </li>
@@ -81,26 +65,6 @@ export default function TodosPanel() {
         </div>
       </div>
     </section>
-  )
-}
-
-function Rows<T>({ items, empty, render }: { items: T[]; empty: string; render: (item: T) => ReactNode }) {
-  if (items.length === 0) return <p className={halo.empty}>{empty}</p>
-  const extra = items.length - MAX_ROWS
-  return (
-    <ul className={styles.list}>
-      {items.slice(0, MAX_ROWS).map(render)}
-      {extra > 0 && <li className={styles.more}>+{extra} more</li>}
-    </ul>
-  )
-}
-
-/** A dot in the person's color; an outline for shared todos. */
-function Marker({ person }: { person?: Balance }) {
-  return person ? (
-    <span className={styles.marker} style={{ background: person.color }} />
-  ) : (
-    <span className={`${styles.marker} ${styles.shared}`} />
   )
 }
 

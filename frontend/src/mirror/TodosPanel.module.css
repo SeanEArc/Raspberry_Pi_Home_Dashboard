@@ -1,5 +1,5 @@
-/* The Todos page's bottom panel. Shares .panel, .header, .label and
-   .columns with HaloPanel.module.css. */
+/* The Todos page's bottom panel: the balances row. Panel layout comes from
+   HaloPanel.module.css and the todo rows from TodoRows.module.css. */
 
 .balances {
   display: grid;
@@ -35,60 +35,4 @@
 .unit {
   font-size: 24px;
   color: var(--color-text-muted);
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  font-size: 30px;
-}
-
-.marker {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-}
-
-.person .marker {
-  align-self: center;
-}
-
-.shared {
-  border: 2px solid var(--color-text-dim);
-}
-
-.title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 300;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.doneTitle {
-  color: var(--color-text-soft);
-}
-
-.meta {
-  font-size: 22px;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.more {
-  font-size: 22px;
-  font-style: italic;
-  color: var(--color-text-dim);
 }

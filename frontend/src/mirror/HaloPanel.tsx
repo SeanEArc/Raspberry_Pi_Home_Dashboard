@@ -1,18 +1,41 @@
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
+import { type People, usePeople } from '../api/points'
+import { type Todo, useTodos } from '../api/todos'
+import { addDays, toIso, todayIso } from '../shared/dates'
 import { useNow } from '../shared/useNow'
 import styles from './HaloPanel.module.css'
+import { OpenTodos } from './TodoRows'
 
 const VIEWS = ['Today', 'Week ahead', 'Coming up'] as const
 const ROTATE_MS = 10_000
 
 /**
  * The bottom panel. Rotates through Today, Week ahead and Coming up every 10 s;
- * the dots show which view is up. These lists don't read events (milestone
- * 1.6) or todos yet, so they show empty states. The Todos page is TodosPanel.
+ * the dots show which view is up. Todos come from `/api/todos` (weeks run
+ * Sunday to Saturday); events arrive in milestone 1.6, so the schedule is
+ * still empty. The Todos page is TodosPanel.
  */
 export default function HaloPanel() {
   const [index, setIndex] = useState(0)
+  const lists = useTodos().data
+  const people = usePeople()
+  const today = todayIso()
+  const upcoming = lists?.upcoming ?? []
+  const todos: TodoData = {
+    today: lists?.today ?? [],
+    week: lists?.week ?? [],
+    nextSevenDays: [
+      ...(lists?.today ?? []),
+      ...(lists?.week ?? []),
+      ...upcoming.filter((todo) => todo.due_date != null && todo.due_date <= addDays(today, 6)),
+    ],
+    laterThisMonth: upcoming.filter(
+      (todo) => todo.due_date != null && todo.due_date <= endOfMonth(today),
+    ),
+    people,
+    todayDate: today,
+  }
 
   // Restart the timer whenever the view changes, so a manual jump gets a full 10 s.
   useEffect(() => {
@@ -37,23 +60,48 @@ export default function HaloPanel() {
         </div>
       </div>
 
-      {index === 0 && <TodayView />}
-      {index === 1 && <WeekAheadView />}
-      {index === 2 && <ComingUpView />}
+      {index === 0 && <TodayView todos={todos} />}
+      {index === 1 && <WeekAheadView todos={todos} />}
+      {index === 2 && <ComingUpView todos={todos} />}
     </section>
   )
 }
 
-function TodayView() {
+/** The todo lists the views draw from, plus what a row needs to label itself. */
+interface TodoData {
+  /** Due today or overdue. */
+  today: Todo[]
+  /** Due after today and by Saturday. */
+  week: Todo[]
+  /** Overdue or due in the 7 days the Week ahead strip shows. */
+  nextSevenDays: Todo[]
+  /** Due after this week and by the end of this month. */
+  laterThisMonth: Todo[]
+  people: People
+  /** Today as `YYYY-MM-DD`, for the due labels. */
+  todayDate: string
+}
+
+/** The last day of the month `iso` is in, as `YYYY-MM-DD`. */
+function endOfMonth(iso: string): string {
+  const [year, month] = iso.split('-').map(Number)
+  return toIso(new Date(year, month, 0))
+}
+
+function TodayView({ todos }: { todos: TodoData }) {
   return (
     <div className={styles.columns}>
-      <ListSection label="Schedule" empty="No events today" />
-      <ListSection label="To do" empty="Nothing to do" />
+      <ListSection label="Schedule">
+        <p className={styles.empty}>No events today</p>
+      </ListSection>
+      <ListSection label="To do">
+        <TodoList todos={todos} items={todos.today} empty="Nothing to do" />
+      </ListSection>
     </div>
   )
 }
 
-function WeekAheadView() {
+function WeekAheadView({ todos }: { todos: TodoData }) {
   // Re-render each minute so the strip moves on at midnight.
   const now = useNow(60_000)
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -76,25 +124,35 @@ function WeekAheadView() {
         ))}
       </ol>
       <div className={styles.divider} />
-      <ListSection label="This week" empty="Nothing due this week" />
+      <ListSection label="Due in the next 7 days">
+        <TodoList todos={todos} items={todos.nextSevenDays} empty="Nothing due" />
+      </ListSection>
     </>
   )
 }
 
-function ComingUpView() {
+function ComingUpView({ todos }: { todos: TodoData }) {
   return (
     <div className={styles.columns}>
-      <ListSection label="Due this week" empty="Nothing due" />
-      <ListSection label="Later this month" empty="Nothing planned" />
+      <ListSection label="Due this week">
+        <TodoList todos={todos} items={[...todos.today, ...todos.week]} empty="Nothing due" />
+      </ListSection>
+      <ListSection label="Later this month">
+        <TodoList todos={todos} items={todos.laterThisMonth} empty="Nothing planned" />
+      </ListSection>
     </div>
   )
 }
 
-function ListSection({ label, empty }: { label: string; empty: string }) {
+function TodoList({ todos, items, empty }: { todos: TodoData; items: Todo[]; empty: string }) {
+  return <OpenTodos todos={items} empty={empty} people={todos.people} today={todos.todayDate} />
+}
+
+function ListSection({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <h3 className={styles.label}>{label}</h3>
-      <p className={styles.empty}>{empty}</p>
+      {children}
     </div>
   )
 }
