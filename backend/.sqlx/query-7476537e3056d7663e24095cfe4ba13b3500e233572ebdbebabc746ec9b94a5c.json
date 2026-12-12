@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE rewards SET title = ?, cost = ?, active = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "7476537e3056d7663e24095cfe4ba13b3500e233572ebdbebabc746ec9b94a5c"
+}

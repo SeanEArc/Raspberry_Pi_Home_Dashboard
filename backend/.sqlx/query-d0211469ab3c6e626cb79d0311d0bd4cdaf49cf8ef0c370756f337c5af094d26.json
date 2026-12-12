@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT COALESCE(SUM(delta), 0) AS \"balance!: i64\" FROM point_ledger WHERE user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "balance!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d0211469ab3c6e626cb79d0311d0bd4cdaf49cf8ef0c370756f337c5af094d26"
+}

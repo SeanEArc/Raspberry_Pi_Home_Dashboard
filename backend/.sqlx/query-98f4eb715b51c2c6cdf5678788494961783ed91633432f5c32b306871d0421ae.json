@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO redemptions (reward_id, user_id, cost_at_redeem, redeemed_at)\n         VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "98f4eb715b51c2c6cdf5678788494961783ed91633432f5c32b306871d0421ae"
+}

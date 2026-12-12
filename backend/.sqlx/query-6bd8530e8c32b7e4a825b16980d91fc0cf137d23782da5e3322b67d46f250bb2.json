@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE redemptions SET undone_at = ?, undone_by = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "6bd8530e8c32b7e4a825b16980d91fc0cf137d23782da5e3322b67d46f250bb2"
+}

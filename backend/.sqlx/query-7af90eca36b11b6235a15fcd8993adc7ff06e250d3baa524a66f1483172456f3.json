@@ -1,0 +1,110 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT r.id AS \"id!\", r.reward_id, w.title, r.user_id,\n               r.cost_at_redeem AS cost, r.redeemed_at, r.used_at, r.used_by\n           FROM redemptions r JOIN rewards w ON w.id = r.reward_id\n           WHERE r.id = ? AND r.undone_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "reward_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "reward_id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "rewards",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "user_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "user_id"
+          }
+        }
+      },
+      {
+        "name": "cost",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "cost_at_redeem"
+          }
+        }
+      },
+      {
+        "name": "redeemed_at",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "redeemed_at"
+          }
+        }
+      },
+      {
+        "name": "used_at",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "used_at"
+          }
+        }
+      },
+      {
+        "name": "used_by",
+        "ordinal": 7,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "redemptions",
+            "name": "used_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "7af90eca36b11b6235a15fcd8993adc7ff06e250d3baa524a66f1483172456f3"
+}

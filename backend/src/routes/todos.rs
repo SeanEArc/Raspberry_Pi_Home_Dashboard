@@ -269,12 +269,14 @@ async fn user_exists<'e>(db: impl SqliteExecutor<'e>, id: i64) -> Result<bool, A
     .await?)
 }
 
-async fn begin_write(state: &AppState) -> Result<Transaction<'static, Sqlite>, AppError> {
+pub(super) async fn begin_write(
+    state: &AppState,
+) -> Result<Transaction<'static, Sqlite>, AppError> {
     Ok(state.db.begin_with("BEGIN IMMEDIATE").await?)
 }
 
 /// A timestamp as stored in the database: UTC, `2026-12-12T18:30:00Z`.
-fn stamp(time: DateTime<Local>) -> String {
+pub(super) fn stamp(time: DateTime<Local>) -> String {
     time.with_timezone(&Utc)
         .format("%Y-%m-%dT%H:%M:%SZ")
         .to_string()

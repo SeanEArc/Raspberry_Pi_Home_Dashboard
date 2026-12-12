@@ -91,8 +91,8 @@ A todo can repeat on a fixed calendar, for example "wash dishes" every day, or "
 - **Move** shifts the next occurrence to another day, for "laundry on Wednesday this week instead of Thursday". Only due_date changes, so after it's done the schedule carries on from Thursday as normal and Thursday doesn't come back. Only the next occurrence can be moved; moving one further ahead would need an exceptions table, which can come later if it's missed. Unchecking a moved occurrence puts it back on its scheduled date.
 - **Stop** the series by setting an end date, turning repeat off, or deleting the todo. Points already earned stay.
 - **Week ahead** and **Coming up** work out future occurrences from the rule, so a repeating todo shows on each day it's due.
-7. Either person can create a reward with a cost, such as "1 free Canes run" for 1,000 points.
-8. Redeeming a reward checks the balance, adds a negative ledger row, and creates a voucher marked unused. Tapping "Use it" later marks the voucher used.
+7. Either person can create a reward with a cost, such as "1 free Canes run" for 1,000 points, and either can redeem it, as often as their points allow. A reward is turned off rather than deleted.
+8. Redeeming a reward checks the balance, adds a negative ledger row, and creates a voucher marked unused. Tapping "Use it" later marks the voucher used; either person can. An unused voucher can be undone, which adds a matching positive ledger row.
 
 ### Lists: Today, Week and Upcoming
 
@@ -309,7 +309,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 - [ ] Would you keep TimeTree with an unofficial workaround, or move the shared calendar to Google or iCloud?
 - [ ] How should an event be assigned to a person: separate calendars, or a tag in the title?
 - [x] If a shared todo is done by both of you together, do you split the points? **Yes, evenly; the completer gets the odd point.**
-- [ ] Can anyone create rewards for anyone, or only for themselves? Does a reward need the other person's OK to redeem?
+- [x] Can anyone create rewards for anyone, or only for themselves? Does a reward need the other person's OK to redeem? **Either person creates rewards for both; no approval needed.**
 - [x] Do points ever expire or reset (weekly winner vs lifetime balance)? **No; the balance builds up forever.**
 - [x] What should the Todos page show first: today, this week, or both? **Both. Weeks run Sunday to Saturday.**
 - [ ] Is the mirror only for home Wi-Fi, or do you want phone access from outside the house?

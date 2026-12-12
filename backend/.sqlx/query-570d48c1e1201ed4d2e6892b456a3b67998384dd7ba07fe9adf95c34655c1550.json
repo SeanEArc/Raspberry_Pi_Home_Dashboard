@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO rewards (title, cost, active, created_by, created_at) VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "570d48c1e1201ed4d2e6892b456a3b67998384dd7ba07fe9adf95c34655c1550"
+}

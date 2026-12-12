@@ -48,6 +48,39 @@
   cursor: pointer;
 }
 
+/* ---- Tabs (Todos, Rewards) ---- */
+
+.tabs {
+  display: flex;
+  gap: 20px;
+}
+
+.tab {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-dim);
+  font: inherit;
+  font-size: 30px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.tabActive {
+  color: var(--color-text);
+}
+
+.balance {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+}
+
+.balance strong {
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--color-gold);
+}
+
 /* ---- Sections and rows ---- */
 
 .section {

@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.4 Points** (built: `GET /api/points` and the mirror's Todos page at `/mirror/todos`; waiting for a check on the real mirror screen). The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.5 Rewards** (built and checked in a browser; waiting for a try on a real phone). 1.4 Points is built; only a look at the Todos page on the real mirror screen is left. The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Current focus: **1.4 Points** (built: `GET /api/points` and the mirror's Todos p
 | 1.2 | Top section: date, time and weather | Done | Mirror shows live time, date, weather and forecast |
 | 1.3 | Todos: planning, database and UI | Done | You can add, complete and uncheck todos from a phone |
 | 1.4 | Points | In progress | Completing a todo adds points; Todos page shows each person's balance |
-| 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
+| 1.5 | Rewards | In progress | Create, redeem and use a reward; points deduct |
 | 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
 | 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
 | 1.8 | Live sync and remote | Not started | A phone change shows on the mirror in under a second; phone can switch pages |
@@ -91,9 +91,10 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 ### 1.5 Rewards
 
-- [ ] `rewards` and `redemptions` migrations
-- [ ] Create and list rewards; redeem checks balance and deducts points
-- [ ] Phone: rewards list, redeem button, "my vouchers" with a Use button
+- [x] `rewards` and `redemptions` migrations
+- [x] Create, edit and list rewards (turn one off instead of deleting it); redeem checks the balance and deducts points in one transaction
+- [x] Use a voucher; undo an unused one to get the points back
+- [ ] Phone: Rewards tab with your balance, a Redeem button (asks first), vouchers with Use it and Undo *(built in `frontend/src/phone/`; tick after trying it on a phone)*
 
 ### 1.6 Calendar (TimeTree or ICS)
 
@@ -203,4 +204,8 @@ Notes:
 | Dec 12, 2026 | Weeks run Sunday to Saturday, for the This week lists and Done this week | Matches a wall calendar; on Saturday This week is empty and everything later is Upcoming |
 | Dec 12, 2026 | No leaderboard for now; the Todos page shows today and this week together, with each person's balance | Not wanted yet; a weekly winner could come back in Phase 3 |
 | Dec 12, 2026 | The Todos page is at `/mirror/todos` until the mirror can switch pages (1.7, 1.8) | Lets it be built and checked now without the remote |
+| Dec 12, 2026 | Either person creates rewards and either can redeem any of them, with no approval; a reward can be redeemed again and again while points last | Two people who trust each other, as with todos |
+| Dec 12, 2026 | Rewards are turned off, never deleted; costs are 1 to 100,000 points; a voucher keeps the cost it was redeemed at | Old vouchers keep pointing at their reward; editing a cost doesn't change what was paid |
+| Dec 12, 2026 | Either person can mark any voucher used, or undo an unused one; undoing marks it undone and adds a matching positive ledger row | Whoever hands over the reward can tap it; undo works like unchecking a todo, so nothing is deleted |
+| Dec 12, 2026 | The phone asks before redeeming or undoing | Both move points, so a mis-tap shouldn't |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

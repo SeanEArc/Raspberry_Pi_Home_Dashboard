@@ -7,7 +7,7 @@ import TodoForm from './TodoForm'
 import TodoRow from './TodoRow'
 
 /** The phone's home: Today, This week, Upcoming and Done, with an Add button. */
-export default function TodosScreen({ me }: { me: User }) {
+export default function TodosScreen({ me, tabs }: { me: User; tabs: React.ReactNode }) {
   const todos = useTodos()
   const users = useUsers().data ?? []
   const [editing, setEditing] = useState<Todo | 'new' | null>(null)
@@ -39,7 +39,7 @@ export default function TodosScreen({ me }: { me: User }) {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>Todos</h1>
+        {tabs}
         <button className={styles.linkButton} onClick={logout}>
           {me.name} · switch
         </button>

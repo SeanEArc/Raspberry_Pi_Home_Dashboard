@@ -3,6 +3,7 @@
 mod auth;
 mod health;
 mod points;
+mod rewards;
 mod todos;
 mod weather;
 
@@ -10,7 +11,7 @@ use std::path::Path;
 
 use axum::{
     Json, Router,
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
 };
 use tower_http::{
     services::{ServeDir, ServeFile},
@@ -43,6 +44,13 @@ use crate::{error::AppError, state::AppState};
         todos::skip_todo,
         todos::move_todo,
         points::list_points,
+        rewards::list_rewards,
+        rewards::create_reward,
+        rewards::update_reward,
+        rewards::redeem_reward,
+        rewards::list_vouchers,
+        rewards::use_voucher,
+        rewards::undo_voucher,
     ),
     modifiers(&BearerAuth)
 )]
@@ -82,6 +90,15 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
         .route("/todos/{id}/skip", post(todos::skip_todo))
         .route("/todos/{id}/move", post(todos::move_todo))
         .route("/points", get(points::list_points))
+        .route(
+            "/rewards",
+            get(rewards::list_rewards).post(rewards::create_reward),
+        )
+        .route("/rewards/{id}", put(rewards::update_reward))
+        .route("/rewards/{id}/redeem", post(rewards::redeem_reward))
+        .route("/redemptions", get(rewards::list_vouchers))
+        .route("/redemptions/{id}", delete(rewards::undo_voucher))
+        .route("/redemptions/{id}/use", post(rewards::use_voucher))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
         // An unknown API path is a JSON 404, not the React app.
         .fallback(|| async { AppError::NotFound });

@@ -113,6 +113,279 @@
         }
       }
     },
+    "/api/redemptions": {
+      "get": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Unused vouchers, plus ones used in the last 30 days. Newest first.",
+        "operationId": "list_vouchers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Voucher"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/redemptions/{id}": {
+      "delete": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Undoes a redemption tapped by mistake: the voucher goes away and the points\ncome back. Only while the voucher is unused.",
+        "operationId": "undo_voucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Voucher id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Undone; the points are back"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such voucher, or it was already undone"
+          },
+          "409": {
+            "description": "Already used, so it can't be undone"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/redemptions/{id}/use": {
+      "post": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Marks a voucher used. Either person can, so whoever hands it over can tap it.",
+        "operationId": "use_voucher",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Voucher id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Voucher"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such voucher, or it was undone"
+          },
+          "409": {
+            "description": "Already used"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/rewards": {
+      "get": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Every reward: active ones first, then cheapest first.",
+        "operationId": "list_rewards",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Reward"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Adds a reward that either person can redeem.",
+        "operationId": "create_reward",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reward"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; `error` says why"
+          },
+          "401": {
+            "description": "Not logged in"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/rewards/{id}": {
+      "put": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Edits a reward, or turns it off or on. Vouchers already redeemed keep their cost.",
+        "operationId": "update_reward",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Reward id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewardInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reward"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; `error` says why"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such reward"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/rewards/{id}/redeem": {
+      "post": {
+        "tags": [
+          "rewards"
+        ],
+        "summary": "Spends the logged-in person's points on a reward and gives them a voucher.",
+        "operationId": "redeem_reward",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Reward id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Voucher"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such reward"
+          },
+          "409": {
+            "description": "Not enough points, or the reward is turned off"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/todos": {
       "get": {
         "tags": [
@@ -807,6 +1080,60 @@
           }
         }
       },
+      "Reward": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "cost",
+          "active",
+          "created_by"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "False once turned off: it can't be redeemed, but old vouchers remain."
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Points it costs to redeem."
+          },
+          "created_by": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "RewardInput": {
+        "type": "object",
+        "description": "The body for creating or editing a reward. Editing replaces every field.",
+        "required": [
+          "title",
+          "cost"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Defaults to true. Set false to turn the reward off."
+          },
+          "cost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 100,000 points."
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "Todo": {
         "type": "object",
         "required": [
@@ -1010,6 +1337,59 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "Voucher": {
+        "type": "object",
+        "description": "A redeemed reward.",
+        "required": [
+          "id",
+          "reward_id",
+          "title",
+          "user_id",
+          "cost",
+          "redeemed_at"
+        ],
+        "properties": {
+          "cost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What it cost when redeemed."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "redeemed_at": {
+            "type": "string"
+          },
+          "reward_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string",
+            "description": "The reward's current title."
+          },
+          "used_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` until the voucher is used."
+          },
+          "used_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Who redeemed it and paid the points."
           }
         }
       },
