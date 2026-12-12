@@ -41,7 +41,7 @@ Every feature from Sean's notes, grouped by area, with the phase it lands in.
 | Todos | Create a todo with title, owner (Sean, partner or shared), due date and points | MVP |
 | Todos | Daily, weekly and upcoming views | MVP |
 | Todos | Complete a todo: record who did it and when, and award the points | MVP |
-| Todos | Repeating todos (every day, every Monday) | Phase 2 |
+| Todos | Repeating todos (every day, twice a week, every other Saturday) | MVP |
 | Points | Running balance per person, from a ledger of every change | MVP |
 | Points | Leaderboard for today and this week | MVP |
 | Rewards | Create rewards with a point cost, such as "1 free Canes run" for 1,000 points | MVP |
@@ -72,24 +72,50 @@ Points are never stored as a single number that gets edited. Every change is a r
 
 ### Rules
 
-1. Anyone can create a todo from a phone, set its points (default 10, a guess), and assign it to Sean, the partner, or both.
-2. Whoever marks it done gets the points, even if it was assigned to the other person. The todo records who completed it and the date.
-3. Unchecking a completed todo adds a negative ledger row, so the points come back off.
-4. Either person can create a reward with a cost, such as "1 free Canes run" for 1,000 points.
-5. Redeeming a reward checks the balance, adds a negative ledger row, and creates a voucher marked unused. Tapping "Use it" later marks the voucher used.
+1. Anyone can create a todo from a phone, set its points (default 5, allowed 1 to 1,000), and assign it to Sean, the partner, or both. A due date is optional.
+2. Anyone can edit or delete any todo. Deleting hides the todo (`deleted_at`) instead of removing the row, so points already earned keep their history.
+3. Whoever marks it done gets the points, even if it was assigned to the other person. The todo records who completed it and the date.
+4. If you did it together, the completer can tag the other person ("with"), and the points are split evenly. The completer gets the odd point: 5 points become 3 for the completer and 2 for the other person, so the total always equals the todo's value.
+5. Anyone can uncheck a completed todo. Unchecking marks the completion undone (`undone_at`) and adds negative ledger rows that cancel each original row, so the points come back off. Nothing is deleted.
+6. A todo has at most one active (not undone) completion per due date. A unique index enforces this, so a double tap or both phones at once can't award points twice.
+
+### Repeating todos
+
+A todo can repeat on a fixed calendar, for example "wash dishes" every day, or "laundry" twice a week on Monday and Thursday. Every occurrence is worth the todo's points.
+
+- **The rule:** every N days, or every N weeks on chosen weekdays, with an optional end date. Daily is every 1 day; twice a week is every 1 week on Mon and Thu; every other Saturday is every 2 weeks on Sat. The start date anchors which weeks count.
+- **due_date is the next occurrence.** `occurrence_date` holds which scheduled date that is; the two match unless the occurrence was moved. Completing records the occurrence it covered (`for_date`), then moves both to the first scheduled date after today, the occurrence date and the due date. Done early on Wednesday for Thursday, laundry moves to Monday; done late on Tuesday for Monday, it moves to Thursday.
+- **Missed occurrences don't pile up.** A missed repeat stays as one overdue item in Today until someone does it or skips it; it never becomes several items or extra points.
+- **Unchecking** undoes the latest completion and moves due_date back to its `for_date`.
+- **Skip** moves due_date to the next occurrence with no points and no completion, for "no laundry this Thursday".
+- **Move** shifts the next occurrence to another day, for "laundry on Wednesday this week instead of Thursday". Only due_date changes, so after it's done the schedule carries on from Thursday as normal and Thursday doesn't come back. Only the next occurrence can be moved; moving one further ahead would need an exceptions table, which can come later if it's missed. Unchecking a moved occurrence puts it back on its scheduled date.
+- **Stop** the series by setting an end date, turning repeat off, or deleting the todo. Points already earned stay.
+- **Week ahead** and **Coming up** work out future occurrences from the rule, so a repeating todo shows on each day it's due.
+7. Either person can create a reward with a cost, such as "1 free Canes run" for 1,000 points.
+8. Redeeming a reward checks the balance, adds a negative ledger row, and creates a voucher marked unused. Tapping "Use it" later marks the voucher used.
+
+### Lists: Today, Week and Upcoming
+
+The lists come from the due date, so a todo moves between them on its own as days pass. "Today" uses the server's local date, so the Pi's time zone must be set correctly.
+
+- **Today:** due today or overdue.
+- **Week:** due in the next 6 days after today.
+- **Upcoming:** due later, or no due date.
+- Completed todos leave the open lists. The Todos and leaderboard page shows them as completed today and this week.
 
 ### Data model (SQLite)
 
 | Table | Key columns | Purpose |
 | --- | --- | --- |
-| users | id, name, color, pin | Sean and the partner. A 4-digit PIN identifies who is using the phone. |
-| todos | id, title, notes, assignee_id (null = shared), points, due_date, scope (day, week, upcoming), created_by, created_at | What needs doing. |
-| completions | id, todo_id, completed_by, completed_at | Who finished it and when. One row per completion so repeating todos work later. |
-| point_ledger | id, user_id, delta, reason (completion, redemption, adjustment), ref_id, created_at | Every point change, plus or minus. Balance = SUM(delta). |
+| users | id, name, color, pin | Sean and the partner. A 4-digit PIN identifies who is using the phone. Seeded on first start from `.env` (names and PINs), so PINs never go in git. The partner starts as the placeholder "Partner". |
+| sessions | token, user_id, created_at | Login tokens, so phones stay logged in across server restarts. |
+| todos | id, title (1 to 200 chars), notes, assignee_id (null = shared), points (1 to 1,000, default 5), due_date (optional, `YYYY-MM-DD`; for a repeat, the day the next occurrence shows), occurrence_date (repeats only: the scheduled date of that occurrence; differs from due_date only when moved), repeat_unit (null = one-off, `day` or `week`), repeat_every (N, 1 or more), repeat_weekdays (bitmask Mon to Sun, for `week`), repeat_start, repeat_until (optional), created_by, created_at, deleted_at | What needs doing. There is no stored scope: the lists come from due_date. A repeating todo must have a due date. |
+| completions | id, todo_id, for_date (the due date it covered, or the completion date if none), completed_by, with_id (optional, never the same as completed_by), completed_at, undone_at, undone_by | Who finished it, with whom, and when. A unique index on (todo_id, for_date) where undone_at is null stops double completions. |
+| point_ledger | id, user_id, delta, reason (completion, redemption, adjustment), ref_id, created_at | Every point change, plus or minus. Balance = SUM(delta). A completion writes one row per person who earns points, with ref_id = completion id. Unchecking writes the matching negative rows with the same reason and ref_id, so each completion sums to zero once undone. |
 | rewards | id, title, cost, created_by, active | The reward catalog. |
 | redemptions | id, reward_id, user_id, cost_at_redeem, redeemed_at, used_at | Vouchers. used_at stays empty until the reward is used. |
 
-The leaderboard is a query over point_ledger for today or this week, so it needs no table of its own. Repeating todos in phase 2 add a recurrence rule column to todos.
+The leaderboard is a query over point_ledger for today or this week, so it needs no table of its own.
 
 ## Phone viewing and control
 
@@ -270,7 +296,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 
 | Phase | Adds |
 | --- | --- |
-| Phase 2 | TimeTree via the unofficial exporter (or a calendar switch), repeating todos, screen on/off from the phone and on a schedule, installable phone app (PWA), Tailscale for away-from-home access |
+| Phase 2 | TimeTree via the unofficial exporter (or a calendar switch), screen on/off from the phone and on a schedule, installable phone app (PWA), Tailscale for away-from-home access |
 | Phase 3 | Voice: wake word, speech-to-text, local 1B LLM for commands, text-to-speech; streaks, badges, weekly winner |
 | Maybe | Motion sensor to wake the screen, 27" or landscape layouts, more household members |
 
@@ -282,7 +308,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 - [ ] What is your partner's name, and what marker or color should each of you have?
 - [ ] Would you keep TimeTree with an unofficial workaround, or move the shared calendar to Google or iCloud?
 - [ ] How should an event be assigned to a person: separate calendars, or a tag in the title?
-- [ ] If a shared todo is done by both of you together, do you split the points?
+- [x] If a shared todo is done by both of you together, do you split the points? **Yes, evenly; the completer gets the odd point.**
 - [ ] Can anyone create rewards for anyone, or only for themselves? Does a reward need the other person's OK to redeem?
 - [ ] Do points ever expire or reset (weekly winner vs lifetime balance)?
 - [ ] What should the Todos and leaderboard page show first: today, this week, or both?
@@ -290,7 +316,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 
 ### Assumptions in this plan
 
-- Default todo value of 10 points and page rotation of 20 seconds are placeholders.
+- Page rotation of 20 seconds is a placeholder. (The default todo value is settled at 5 points.)
 - Memory figures for Chromium, the OS, and speech tools are estimates, not measured on your Pi.
 - Open-Meteo as the weather source and the screen power command are untested guesses.
 - The TimeTree API closure date is from memory; the closure itself is backed by the deprecated SDK notice.

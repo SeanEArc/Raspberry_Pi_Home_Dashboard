@@ -70,13 +70,15 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 ### 1.3 Todos: planning, database and UI
 
-- [ ] Plan the todo rules (who can assign, scopes, default points) and sketch the database tables before coding
+- [x] Plan the todo rules (who can assign, scopes, default points) and sketch the database tables before coding *(rules, lists and tables are in PLAN.md, "Todos, points and rewards")*
+- [ ] Build the `point_ledger` migration here, not in 1.4: completing a todo must write the ledger rows in the same transaction
 - [ ] Migrations for `todos` and `completions`
 - [ ] PIN login: `POST /api/login` returns a token; Bearer token extractor gives handlers the current user
-- [ ] Endpoints: list, create, update, delete, complete, uncheck
+- [ ] Repeating todos: repeat rule on todos, completion advances due_date, skip or move the next occurrence, end date (moved up from Phase 2)
+- [ ] Endpoints: list, create, update, delete, complete, uncheck, skip, move
 - [ ] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript
-- [ ] Phone UI: today, this week, upcoming lists; add todo form with points and assignee; tap to complete
-- [ ] Tests for create, complete and uncheck
+- [ ] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner
+- [ ] Tests for create, complete and uncheck, including split points and repeat advance, skip, move and uncheck
 
 ### 1.4 Points and leaderboard
 
@@ -131,7 +133,7 @@ Notes:
 
 - [ ] Decide TimeTree vs moving the shared calendar (research first)
 - [ ] If TimeTree: scheduled export job writing ICS, with a slow refresh and failure alerts
-- [ ] Repeating todos (daily, weekly, specific weekdays)
+- [x] ~~Repeating todos~~ *(moved into 1.3)*
 - [ ] Screen on and off from the phone, plus a night schedule
 - [ ] Tailscale on the Pi and both phones; HTTPS through Tailscale
 - [ ] Installable phone app (PWA) with vite-plugin-pwa
@@ -174,4 +176,10 @@ Notes:
 | Dec 7, 2026 | Calendar through an ICS feed first; TimeTree decided later | TimeTree has no official public API |
 | Dec 8, 2026 | Weather location and unit (°F default) live in `backend/.env`, not in code | The location is private; `.env` is gitignored |
 | Dec 8, 2026 | Fonts are self-hosted from npm (`@fontsource-variable`), not loaded from Google Fonts | The mirror should not depend on an outside font server |
+| Dec 12, 2026 | New todos default to 5 points (1 to 1,000 allowed) | Smaller numbers; rewards feel earned |
+| Dec 12, 2026 | Doing a todo together splits its points evenly; the completer gets the odd point | Fair for joint chores; the total always equals the todo's value |
+| Dec 12, 2026 | Today, Week and Upcoming come from the due date; no stored scope | One source of truth; todos move between lists on their own |
+| Dec 12, 2026 | Anyone can edit, delete or uncheck any todo; delete is soft | Two people who trust each other; soft delete keeps the points history intact |
+| Dec 12, 2026 | Repeating todos move into the MVP (1.3), on a fixed calendar; missed occurrences don't pile up; the next occurrence can be skipped or moved to another day | Daily chores like dishes are core to the week of real use |
+| Dec 12, 2026 | Users are seeded from `.env` on first start; partner is a placeholder name for now | Keeps PINs out of git; the name can change later |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |
