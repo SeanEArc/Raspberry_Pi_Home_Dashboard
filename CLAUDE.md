@@ -14,7 +14,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 
 ## Current state
 
-- The current milestone is **0.2 Pi setup**, paused until the Pi is out. 0.1 is done except the README stub, which is postponed. 1.1 (server skeleton) and 1.2 (top section) are built and run in dev; only the 1.1 "deploy to the Pi" step is left. Events (1.6) and todos (1.3) don't exist yet, so the Halo panel shows empty states.
+- The current milestone is **1.3 Todos**: the rules, repeating todos and table sketch are settled in PLAN.md, and the migrations are next. 0.2 Pi setup is paused until the Pi is out. 0.1 is done except the README stub, which is postponed. 1.1 (server skeleton) and 1.2 (top section) are built and run in dev; only the 1.1 "deploy to the Pi" step is left. Events (1.6) and todos (1.3) don't exist yet, so the Halo panel shows empty states.
 - `cheatsheets/` is a standalone Rust learning sandbox (a terminal demo plus `RUST_CHEAT_SHEET.md`), not product code, and the whole folder is gitignored. Its code is heavily commented for teaching, so keep that style there. Run it with `cargo run --manifest-path cheatsheets/Cargo.toml`.
 - Dev: copy `backend/.env.example` to `backend/.env` and set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (weather stays off without them). Run `cargo run` in `backend/` and `npm run dev` in `frontend/`, then open `http://localhost:5173/mirror`. Vite proxies `/api` and `/ws` to `127.0.0.1:8080`. Use the IP and not `localhost`, because Node may resolve `localhost` to IPv6.
 - Backend checks, in `backend/`: `cargo test`, `cargo clippy --all-targets`, `cargo fmt`. Tests call the router in memory against an in-memory SQLite.

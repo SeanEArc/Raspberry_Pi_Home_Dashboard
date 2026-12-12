@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **0.2 Pi setup** (paused until the Pi is out). 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.3 Todos** (planning done; migrations next). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Current focus: **0.2 Pi setup** (paused until the Pi is out). 1.1 and 1.2 are bu
 | 0.2 | Pi setup | Not started | Pi boots into Chromium kiosk showing a test page |
 | 1.1 | Server skeleton | In progress | Axum serves `/api/health` and the React build, on the Pi |
 | 1.2 | Top section: date, time and weather | Done | Mirror shows live time, date, weather and forecast |
-| 1.3 | Todos: planning, database and UI | Not started | You can add, complete and uncheck todos from a phone |
+| 1.3 | Todos: planning, database and UI | In progress | You can add, complete and uncheck todos from a phone |
 | 1.4 | Points and leaderboard | Not started | Completing a todo adds points; Todos page shows the leaderboard |
 | 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
 | 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
