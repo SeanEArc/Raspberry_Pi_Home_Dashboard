@@ -11,6 +11,8 @@ use serde_json::json;
 #[derive(Debug)]
 pub enum AppError {
     NotFound,
+    /// No valid login token, or a wrong PIN.
+    Unauthorized(&'static str),
     /// The data exists but is not ready yet, e.g. weather before the first fetch.
     Unavailable(&'static str),
     /// Anything unexpected. The detail is logged, never sent to the client.
@@ -21,6 +23,7 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             AppError::NotFound => (StatusCode::NOT_FOUND, "not found"),
+            AppError::Unauthorized(reason) => (StatusCode::UNAUTHORIZED, reason),
             AppError::Unavailable(reason) => (StatusCode::SERVICE_UNAVAILABLE, reason),
             AppError::Internal(detail) => {
                 tracing::error!(%detail, "internal error");

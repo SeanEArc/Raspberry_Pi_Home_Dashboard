@@ -1,3 +1,4 @@
+mod auth;
 mod config;
 mod db;
 mod error;
@@ -43,6 +44,17 @@ async fn run() -> Result<(), String> {
     let db = db::connect(&config.database_path)
         .await
         .map_err(|e| format!("database {}: {e}", config.database_path.display()))?;
+    match &config.seed_users {
+        Some(users) => {
+            if db::seed_users(&db, users)
+                .await
+                .map_err(|e| format!("seeding users: {e}"))?
+            {
+                tracing::info!("created users {} and {}", users[0].name, users[1].name);
+            }
+        }
+        None => tracing::warn!("USER1_PIN and USER2_PIN are not set; no users are created"),
+    }
     let state = AppState::new(db);
 
     match config.weather {

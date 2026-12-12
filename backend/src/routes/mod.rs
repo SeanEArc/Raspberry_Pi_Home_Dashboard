@@ -1,29 +1,63 @@
 //! The HTTP router: JSON API under `/api`, everything else is the React app.
 
+mod auth;
 mod health;
 mod weather;
 
 use std::path::Path;
 
-use axum::{Json, Router, routing::get};
+use axum::{
+    Json, Router,
+    routing::{get, post},
+};
 use tower_http::{
     services::{ServeDir, ServeFile},
     trace::TraceLayer,
 };
-use utoipa::OpenApi;
+use utoipa::{
+    Modify, OpenApi,
+    openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
+};
 
 use crate::{error::AppError, state::AppState};
 
 /// The OpenAPI spec. The frontend generates its TypeScript types from it
 /// (`npm run gen:api`), so annotate every new handler and list it here.
 #[derive(OpenApi)]
-#[openapi(paths(health::health, weather::get_weather))]
+#[openapi(
+    paths(
+        health::health,
+        weather::get_weather,
+        auth::list_users,
+        auth::login,
+        auth::me,
+    ),
+    modifiers(&BearerAuth)
+)]
 pub struct ApiDoc;
+
+/// Declares the `bearer` scheme that handlers needing a login list under `security`.
+struct BearerAuth;
+
+impl Modify for BearerAuth {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme(
+                "bearer",
+                SecurityScheme::Http(HttpBuilder::new().scheme(HttpAuthScheme::Bearer).build()),
+            );
+    }
+}
 
 pub fn router(state: AppState, static_dir: &Path) -> Router {
     let api = Router::new()
         .route("/health", get(health::health))
         .route("/weather", get(weather::get_weather))
+        .route("/users", get(auth::list_users))
+        .route("/login", post(auth::login))
+        .route("/me", get(auth::me))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
         // An unknown API path is a JSON 404, not the React app.
         .fallback(|| async { AppError::NotFound });
@@ -50,6 +84,7 @@ mod tests {
     use tower::ServiceExt;
 
     use super::*;
+    use crate::config::SeedUser;
     use crate::weather::{Condition, CurrentWeather, DayRange, Icon, Unit, Weather};
 
     async fn test_state() -> AppState {
@@ -61,12 +96,54 @@ mod tests {
         AppState::new(db)
     }
 
+    /// A state with the two seeded users: Sean (PIN 1234) and Partner (PIN 5678).
+    async fn seeded_state() -> AppState {
+        let state = test_state().await;
+        let users = [
+            SeedUser {
+                name: "Sean".into(),
+                pin: "1234".into(),
+            },
+            SeedUser {
+                name: "Partner".into(),
+                pin: "5678".into(),
+            },
+        ];
+        assert!(crate::db::seed_users(&state.db, &users).await.unwrap());
+        state
+    }
+
     async fn get(state: AppState, uri: &str) -> (StatusCode, serde_json::Value) {
-        let app = router(state, Path::new("does-not-exist"));
-        let response = app
-            .oneshot(Request::get(uri).body(Body::empty()).unwrap())
-            .await
+        send(state, Request::get(uri).body(Body::empty()).unwrap()).await
+    }
+
+    async fn post_json(
+        state: AppState,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (StatusCode, serde_json::Value) {
+        let request = Request::post(uri)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
             .unwrap();
+        send(state, request).await
+    }
+
+    async fn get_with_token(
+        state: AppState,
+        uri: &str,
+        token: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let request = Request::get(uri)
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        send(state, request).await
+    }
+
+    async fn send(state: AppState, request: Request<Body>) -> (StatusCode, serde_json::Value) {
+        let app = router(state, Path::new("does-not-exist"));
+        let response = app.oneshot(request).await.unwrap();
         let status = response.status();
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         (
@@ -122,12 +199,75 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn users_table_exists() {
-        let state = test_state().await;
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users")
+    async fn seeding_only_fills_an_empty_table() {
+        let state = seeded_state().await;
+        let again = [
+            SeedUser {
+                name: "Other".into(),
+                pin: "0000".into(),
+            },
+            SeedUser {
+                name: "Names".into(),
+                pin: "1111".into(),
+            },
+        ];
+        assert!(!crate::db::seed_users(&state.db, &again).await.unwrap());
+
+        let (status, body) = get(state, "/api/users").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body.as_array().unwrap().len(), 2);
+        assert_eq!(body[0]["name"], "Sean");
+        assert_eq!(body[1]["name"], "Partner");
+        // The PIN never leaves the server.
+        assert!(body[0].get("pin").is_none());
+    }
+
+    #[tokio::test]
+    async fn login_with_right_pin_gives_a_working_token() {
+        let state = seeded_state().await;
+        let (status, body) = post_json(
+            state.clone(),
+            "/api/login",
+            serde_json::json!({ "user_id": 2, "pin": "5678" }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["user"]["name"], "Partner");
+        let token = body["token"].as_str().unwrap();
+        assert_eq!(token.len(), 64);
+
+        let (status, body) = get_with_token(state, "/api/me", token).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["id"], 2);
+        assert_eq!(body["name"], "Partner");
+    }
+
+    #[tokio::test]
+    async fn login_rejects_wrong_pin_and_unknown_user() {
+        let state = seeded_state().await;
+        for body in [
+            serde_json::json!({ "user_id": 1, "pin": "5678" }),
+            serde_json::json!({ "user_id": 99, "pin": "1234" }),
+        ] {
+            let (status, body) = post_json(state.clone(), "/api/login", body).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED);
+            assert_eq!(body["error"], "wrong PIN");
+        }
+        let sessions = sqlx::query_scalar!("SELECT COUNT(*) FROM sessions")
             .fetch_one(&state.db)
             .await
             .unwrap();
-        assert_eq!(count, 0);
+        assert_eq!(sessions, 0);
+    }
+
+    #[tokio::test]
+    async fn me_needs_a_valid_token() {
+        let state = seeded_state().await;
+        let (status, body) = get(state.clone(), "/api/me").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(body["error"], "not logged in");
+
+        let (status, _) = get_with_token(state, "/api/me", "not-a-real-token").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 }

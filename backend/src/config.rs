@@ -13,6 +13,14 @@ pub struct Config {
     pub static_dir: PathBuf,
     /// `None` when the location is not set: the weather job then stays off.
     pub weather: Option<WeatherConfig>,
+    /// The two people, used only to fill an empty `users` table on first start.
+    /// `None` when the PINs are not set.
+    pub seed_users: Option<[SeedUser; 2]>,
+}
+
+pub struct SeedUser {
+    pub name: String,
+    pub pin: String,
 }
 
 pub struct WeatherConfig {
@@ -44,6 +52,7 @@ impl Config {
             database_path: var_or("DATABASE_PATH", "mirror.db").into(),
             static_dir: var_or("STATIC_DIR", "../frontend/dist").into(),
             weather: weather_from_env()?,
+            seed_users: seed_users_from_env()?,
         })
     }
 }
@@ -77,6 +86,33 @@ fn weather_from_env() -> Result<Option<WeatherConfig>, String> {
         longitude,
         unit,
     }))
+}
+
+fn seed_users_from_env() -> Result<Option<[SeedUser; 2]>, String> {
+    let user = |n: u8, default_name: &str| -> Result<Option<SeedUser>, String> {
+        let pin = var_or(&format!("USER{n}_PIN"), "");
+        if pin.trim().is_empty() {
+            return Ok(None);
+        }
+        if pin.len() != 4 || !pin.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(format!("USER{n}_PIN must be 4 digits"));
+        }
+        let name = var_or(&format!("USER{n}_NAME"), default_name)
+            .trim()
+            .to_string();
+        if name.is_empty() || name.chars().count() > 40 {
+            return Err(format!("USER{n}_NAME must be 1 to 40 characters"));
+        }
+        Ok(Some(SeedUser { name, pin }))
+    };
+    match (user(1, "Sean")?, user(2, "Partner")?) {
+        (Some(a), Some(b)) if a.name == b.name => {
+            Err("USER1_NAME and USER2_NAME must differ".into())
+        }
+        (Some(a), Some(b)) => Ok(Some([a, b])),
+        (None, None) => Ok(None),
+        _ => Err("set both USER1_PIN and USER2_PIN, or neither".into()),
+    }
 }
 
 fn var_or(name: &str, default: &str) -> String {

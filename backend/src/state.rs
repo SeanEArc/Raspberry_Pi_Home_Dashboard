@@ -9,10 +9,6 @@ use crate::weather::Weather;
 
 #[derive(Clone)]
 pub struct AppState {
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "read by the todo routes in milestone 1.3")
-    )]
     pub db: SqlitePool,
     /// Filled by the weather job; `None` until the first successful fetch.
     pub weather: Arc<RwLock<Option<Weather>>>,

@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.3 Todos** (planning done; migrations next). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.3 Todos** (tables and PIN login done; repeat logic and todo endpoints next). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -71,9 +71,9 @@ The MVP is done when you both use the mirror and your phones for todos and point
 ### 1.3 Todos: planning, database and UI
 
 - [x] Plan the todo rules (who can assign, scopes, default points) and sketch the database tables before coding *(rules, lists and tables are in PLAN.md, "Todos, points and rewards")*
-- [ ] Build the `point_ledger` migration here, not in 1.4: completing a todo must write the ledger rows in the same transaction
-- [ ] Migrations for `todos` and `completions`
-- [ ] PIN login: `POST /api/login` returns a token; Bearer token extractor gives handlers the current user
+- [x] Build the `point_ledger` migration here, not in 1.4: completing a todo must write the ledger rows in the same transaction
+- [x] Migrations for `todos` and `completions` (plus `sessions` for login tokens)
+- [x] PIN login: `POST /api/login` returns a token; Bearer token extractor gives handlers the current user *(also `GET /api/users` for the picker and `GET /api/me` to check a saved token)*
 - [ ] Repeating todos: repeat rule on todos, completion advances due_date, skip or move the next occurrence, end date (moved up from Phase 2)
 - [ ] Endpoints: list, create, update, delete, complete, uncheck, skip, move
 - [ ] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript
@@ -82,7 +82,7 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 ### 1.4 Points and leaderboard
 
-- [ ] `point_ledger` migration; completion and ledger row written in one transaction
+- [ ] ~~`point_ledger` migration~~ *(built in 1.3)*; completion and ledger row written in one transaction
 - [ ] Unchecking writes a negative ledger row
 - [ ] `GET /api/points` (balances) and `GET /api/leaderboard?range=day|week`
 - [ ] Todos and leaderboard mirror page: open, completed today and this week, points per person
@@ -182,4 +182,6 @@ Notes:
 | Dec 12, 2026 | Anyone can edit, delete or uncheck any todo; delete is soft | Two people who trust each other; soft delete keeps the points history intact |
 | Dec 12, 2026 | Repeating todos move into the MVP (1.3), on a fixed calendar; missed occurrences don't pile up; the next occurrence can be skipped or moved to another day | Daily chores like dishes are core to the week of real use |
 | Dec 12, 2026 | Users are seeded from `.env` on first start; partner is a placeholder name for now | Keeps PINs out of git; the name can change later |
+| Dec 12, 2026 | SQL uses sqlx's compile-time checked `query!` macros; the query data is committed in `backend/.sqlx/` | Typos and type mismatches fail the build; `cross` and CI build offline with `SQLX_OFFLINE=true` |
+| Dec 12, 2026 | Users are seeded from `USER1_NAME`/`USER1_PIN` and `USER2_NAME`/`USER2_PIN`, only into an empty table; login tokens never expire | Simple for two people; a phone stays logged in until its session row is removed |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

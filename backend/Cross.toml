@@ -1,0 +1,4 @@
+# Settings for `cross` (Pi builds in Docker). The container has no database, so
+# pass SQLX_OFFLINE through and the query macros read the committed `.sqlx/`.
+[build.env]
+passthrough = ["SQLX_OFFLINE"]
