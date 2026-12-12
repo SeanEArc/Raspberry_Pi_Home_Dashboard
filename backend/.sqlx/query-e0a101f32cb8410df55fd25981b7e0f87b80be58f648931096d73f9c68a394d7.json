@@ -1,0 +1,177 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, title, notes, assignee_id, points,\n               due_date AS \"due_date: NaiveDate\",\n               occurrence_date AS \"occurrence_date: NaiveDate\",\n               repeat_unit, repeat_every, repeat_weekdays,\n               repeat_start AS \"repeat_start: NaiveDate\",\n               repeat_until AS \"repeat_until: NaiveDate\",\n               created_by,\n               FALSE AS \"done!: bool\"\n           FROM todos\n           WHERE deleted_at IS NULL\n             AND NOT EXISTS (\n                 SELECT 1 FROM completions c\n                 WHERE c.todo_id = todos.id AND c.undone_at IS NULL\n                   AND c.for_date = COALESCE(todos.occurrence_date, todos.due_date, c.for_date)\n             )\n           ORDER BY due_date IS NULL, due_date, id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "notes",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "notes"
+          }
+        }
+      },
+      {
+        "name": "assignee_id",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "assignee_id"
+          }
+        }
+      },
+      {
+        "name": "points",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "points"
+          }
+        }
+      },
+      {
+        "name": "due_date: NaiveDate",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "due_date"
+          }
+        }
+      },
+      {
+        "name": "occurrence_date: NaiveDate",
+        "ordinal": 6,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "occurrence_date"
+          }
+        }
+      },
+      {
+        "name": "repeat_unit",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "repeat_unit"
+          }
+        }
+      },
+      {
+        "name": "repeat_every",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "repeat_every"
+          }
+        }
+      },
+      {
+        "name": "repeat_weekdays",
+        "ordinal": 9,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "repeat_weekdays"
+          }
+        }
+      },
+      {
+        "name": "repeat_start: NaiveDate",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "repeat_start"
+          }
+        }
+      },
+      {
+        "name": "repeat_until: NaiveDate",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "repeat_until"
+          }
+        }
+      },
+      {
+        "name": "created_by",
+        "ordinal": 12,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "created_by"
+          }
+        }
+      },
+      {
+        "name": "done!: bool",
+        "ordinal": 13,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "e0a101f32cb8410df55fd25981b7e0f87b80be58f648931096d73f9c68a394d7"
+}

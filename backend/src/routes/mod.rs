@@ -2,13 +2,14 @@
 
 mod auth;
 mod health;
+mod todos;
 mod weather;
 
 use std::path::Path;
 
 use axum::{
     Json, Router,
-    routing::{get, post},
+    routing::{get, post, put},
 };
 use tower_http::{
     services::{ServeDir, ServeFile},
@@ -31,6 +32,14 @@ use crate::{error::AppError, state::AppState};
         auth::list_users,
         auth::login,
         auth::me,
+        todos::list_todos,
+        todos::create_todo,
+        todos::update_todo,
+        todos::delete_todo,
+        todos::complete_todo,
+        todos::uncheck_todo,
+        todos::skip_todo,
+        todos::move_todo,
     ),
     modifiers(&BearerAuth)
 )]
@@ -58,6 +67,17 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
         .route("/users", get(auth::list_users))
         .route("/login", post(auth::login))
         .route("/me", get(auth::me))
+        .route("/todos", get(todos::list_todos).post(todos::create_todo))
+        .route(
+            "/todos/{id}",
+            put(todos::update_todo).delete(todos::delete_todo),
+        )
+        .route(
+            "/todos/{id}/complete",
+            post(todos::complete_todo).delete(todos::uncheck_todo),
+        )
+        .route("/todos/{id}/skip", post(todos::skip_todo))
+        .route("/todos/{id}/move", post(todos::move_todo))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
         // An unknown API path is a JSON 404, not the React app.
         .fallback(|| async { AppError::NotFound });
@@ -74,94 +94,26 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
 }
 
 #[cfg(test)]
-mod tests {
-    use axum::{
-        body::Body,
-        http::{Request, StatusCode},
-    };
-    use http_body_util::BodyExt;
-    use sqlx::sqlite::SqlitePoolOptions;
-    use tower::ServiceExt;
+mod testing;
 
-    use super::*;
+#[cfg(test)]
+mod tests {
+    use axum::http::{Method, StatusCode};
+
+    use super::testing::{call, get, login, seeded_state, test_state};
     use crate::config::SeedUser;
     use crate::weather::{Condition, CurrentWeather, DayRange, Icon, Unit, Weather};
 
-    async fn test_state() -> AppState {
-        let db = SqlitePoolOptions::new()
-            .connect("sqlite::memory:")
-            .await
-            .unwrap();
-        sqlx::migrate!().run(&db).await.unwrap();
-        AppState::new(db)
-    }
-
-    /// A state with the two seeded users: Sean (PIN 1234) and Partner (PIN 5678).
-    async fn seeded_state() -> AppState {
-        let state = test_state().await;
-        let users = [
-            SeedUser {
-                name: "Sean".into(),
-                pin: "1234".into(),
-            },
-            SeedUser {
-                name: "Partner".into(),
-                pin: "5678".into(),
-            },
-        ];
-        assert!(crate::db::seed_users(&state.db, &users).await.unwrap());
-        state
-    }
-
-    async fn get(state: AppState, uri: &str) -> (StatusCode, serde_json::Value) {
-        send(state, Request::get(uri).body(Body::empty()).unwrap()).await
-    }
-
-    async fn post_json(
-        state: AppState,
-        uri: &str,
-        body: serde_json::Value,
-    ) -> (StatusCode, serde_json::Value) {
-        let request = Request::post(uri)
-            .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        send(state, request).await
-    }
-
-    async fn get_with_token(
-        state: AppState,
-        uri: &str,
-        token: &str,
-    ) -> (StatusCode, serde_json::Value) {
-        let request = Request::get(uri)
-            .header("authorization", format!("Bearer {token}"))
-            .body(Body::empty())
-            .unwrap();
-        send(state, request).await
-    }
-
-    async fn send(state: AppState, request: Request<Body>) -> (StatusCode, serde_json::Value) {
-        let app = router(state, Path::new("does-not-exist"));
-        let response = app.oneshot(request).await.unwrap();
-        let status = response.status();
-        let bytes = response.into_body().collect().await.unwrap().to_bytes();
-        (
-            status,
-            serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null),
-        )
-    }
-
     #[tokio::test]
     async fn health_is_ok() {
-        let (status, body) = get(test_state().await, "/api/health").await;
+        let (status, body) = get(&test_state().await, "/api/health").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["status"], "ok");
     }
 
     #[tokio::test]
     async fn weather_is_503_before_first_fetch() {
-        let (status, body) = get(test_state().await, "/api/weather").await;
+        let (status, body) = get(&test_state().await, "/api/weather").await;
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(body["error"], "weather not available yet");
     }
@@ -185,7 +137,7 @@ mod tests {
             forecast: vec![],
         });
 
-        let (status, body) = get(state, "/api/weather").await;
+        let (status, body) = get(&state, "/api/weather").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["unit"], "fahrenheit");
         assert_eq!(body["current"]["condition"]["icon"], "partly-cloudy");
@@ -193,7 +145,7 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_api_path_is_json_404() {
-        let (status, body) = get(test_state().await, "/api/nope").await;
+        let (status, body) = get(&test_state().await, "/api/nope").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body["error"], "not found");
     }
@@ -213,7 +165,7 @@ mod tests {
         ];
         assert!(!crate::db::seed_users(&state.db, &again).await.unwrap());
 
-        let (status, body) = get(state, "/api/users").await;
+        let (status, body) = get(&state, "/api/users").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body.as_array().unwrap().len(), 2);
         assert_eq!(body[0]["name"], "Sean");
@@ -225,18 +177,10 @@ mod tests {
     #[tokio::test]
     async fn login_with_right_pin_gives_a_working_token() {
         let state = seeded_state().await;
-        let (status, body) = post_json(
-            state.clone(),
-            "/api/login",
-            serde_json::json!({ "user_id": 2, "pin": "5678" }),
-        )
-        .await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(body["user"]["name"], "Partner");
-        let token = body["token"].as_str().unwrap();
+        let token = login(&state, 2).await;
         assert_eq!(token.len(), 64);
 
-        let (status, body) = get_with_token(state, "/api/me", token).await;
+        let (status, body) = call(&state, Method::GET, "/api/me", Some(&token), None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["id"], 2);
         assert_eq!(body["name"], "Partner");
@@ -249,7 +193,7 @@ mod tests {
             serde_json::json!({ "user_id": 1, "pin": "5678" }),
             serde_json::json!({ "user_id": 99, "pin": "1234" }),
         ] {
-            let (status, body) = post_json(state.clone(), "/api/login", body).await;
+            let (status, body) = call(&state, Method::POST, "/api/login", None, Some(body)).await;
             assert_eq!(status, StatusCode::UNAUTHORIZED);
             assert_eq!(body["error"], "wrong PIN");
         }
@@ -263,11 +207,18 @@ mod tests {
     #[tokio::test]
     async fn me_needs_a_valid_token() {
         let state = seeded_state().await;
-        let (status, body) = get(state.clone(), "/api/me").await;
+        let (status, body) = get(&state, "/api/me").await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
         assert_eq!(body["error"], "not logged in");
 
-        let (status, _) = get_with_token(state, "/api/me", "not-a-real-token").await;
+        let (status, _) = call(
+            &state,
+            Method::GET,
+            "/api/me",
+            Some("not-a-real-token"),
+            None,
+        )
+        .await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
     }
 }

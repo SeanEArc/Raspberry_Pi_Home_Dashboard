@@ -55,6 +55,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/todos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open todos sorted into Today, Week and Upcoming, plus this week's completions. */
+        get: operations["list_todos"];
+        put?: never;
+        /** Adds a todo. A repeat starts on its first scheduled day on or after `due_date`. */
+        post: operations["create_todo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/todos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replaces a todo's fields. Keeping a repeat's rule and due date keeps its
+         *     schedule (including a moved occurrence); changing either starts the series
+         *     again from the due date. Points already earned don't change.
+         */
+        put: operations["update_todo"];
+        post?: never;
+        /** Hides a todo. The row stays, so points already earned keep their history. */
+        delete: operations["delete_todo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/todos/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marks the todo (or a repeat's current occurrence) done and awards the
+         *     points to the logged-in user, split with `with_id` if given. A repeat
+         *     moves on to its first scheduled day after today (or after the occurrence,
+         *     if done early).
+         */
+        post: operations["complete_todo"];
+        /**
+         * Undoes the todo's latest completion: the points come back off with
+         *     cancelling ledger rows, and a repeat goes back to the occurrence it covered.
+         */
+        delete: operations["uncheck_todo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/todos/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repeats only: shows the current occurrence on another day, before the
+         *     following occurrence. The schedule carries on as before once it's done.
+         */
+        post: operations["move_todo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/todos/{id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repeats only: skips the current occurrence with no points and no
+         *     completion. An overdue repeat skips to today at the earliest.
+         */
+        post: operations["skip_todo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -93,6 +199,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CompleteRequest: {
+            /**
+             * Format: int64
+             * @description The other person, if you did it together. The points are split evenly
+             *     and the completer gets the odd point.
+             */
+            with_id?: number | null;
+        };
+        /** @description One completion, for the "done" list on the phone. */
+        CompletedTodo: {
+            /** @description True for the todo's latest completion, the one that unchecking undoes. */
+            can_uncheck: boolean;
+            /** @description UTC, ISO 8601. */
+            completed_at: string;
+            /** Format: int64 */
+            completed_by: number;
+            /** Format: int64 */
+            completion_id: number;
+            /**
+             * Format: date
+             * @description The occurrence it covered.
+             */
+            for_date: string;
+            /**
+             * Format: int64
+             * @description Points earned by this completion, both people together.
+             */
+            points: number;
+            title: string;
+            /** Format: int64 */
+            todo_id: number;
+            /** Format: int64 */
+            with_id?: number | null;
+        };
         Condition: {
             icon: components["schemas"]["Icon"];
             /** @description Short text for the mirror, such as "Partly cloudy". */
@@ -137,8 +277,95 @@ export interface components {
             token: string;
             user: components["schemas"]["User"];
         };
+        MoveRequest: {
+            /**
+             * Format: date
+             * @description The day the next occurrence should show instead.
+             */
+            date: string;
+        };
+        /** @description How a todo repeats. Every N days, or every N weeks on the given weekdays. */
+        Repeat: {
+            /**
+             * Format: int32
+             * @description N in "every N days/weeks", 1 to 99.
+             */
+            every: number;
+            unit: components["schemas"]["Unit"];
+            /**
+             * Format: date
+             * @description The last day of the series, if it ends.
+             */
+            until?: string | null;
+            /** @description Weekly repeats only: the days it falls on. Empty for daily repeats. */
+            weekdays?: components["schemas"]["Weekday"][];
+        };
+        Todo: {
+            /**
+             * Format: int64
+             * @description `null` means shared: either person can do it.
+             */
+            assignee_id?: number | null;
+            /** Format: int64 */
+            created_by: number;
+            /** @description A one-off that was completed, or a repeat whose last occurrence was. */
+            done: boolean;
+            /**
+             * Format: date
+             * @description The day it shows. For a repeat, the day the next occurrence shows.
+             */
+            due_date?: string | null;
+            /** Format: int64 */
+            id: number;
+            list?: components["schemas"]["TodoList"] | null;
+            notes?: string | null;
+            /**
+             * Format: date
+             * @description Repeats only: the scheduled date of the next occurrence. Differs from
+             *     `due_date` only when that occurrence was moved.
+             */
+            occurrence_date?: string | null;
+            /** Format: int64 */
+            points: number;
+            repeat?: components["schemas"]["Repeat"] | null;
+            title: string;
+        };
+        /** @description The body for creating or editing a todo. Editing replaces every field. */
+        TodoInput: {
+            /**
+             * Format: int64
+             * @description `null` means shared.
+             */
+            assignee_id?: number | null;
+            /**
+             * Format: date
+             * @description Required for a repeat, where it is the first day of the series.
+             */
+            due_date?: string | null;
+            notes?: string | null;
+            /**
+             * Format: int64
+             * @description 1 to 1,000. Defaults to 5.
+             */
+            points?: number;
+            repeat?: components["schemas"]["Repeat"] | null;
+            /** @description 1 to 200 characters. */
+            title: string;
+        };
+        /**
+         * @description Which phone list a todo is in. Worked out from the due date each time.
+         * @enum {string}
+         */
+        TodoList: "today" | "week" | "upcoming";
+        TodoLists: {
+            /** @description Completions from today and the 6 days before, newest first. */
+            done: components["schemas"]["CompletedTodo"][];
+            today: components["schemas"]["Todo"][];
+            upcoming: components["schemas"]["Todo"][];
+            week: components["schemas"]["Todo"][];
+        };
         /** @enum {string} */
-        Unit: "fahrenheit" | "celsius";
+        Unit: "day" | "week";
         /** @description A person, as the API shows them. The PIN is never included. */
         User: {
             /** @description Marker color as a CSS hex value, such as `#8fb8de`. */
@@ -156,6 +383,8 @@ export interface components {
             today: components["schemas"]["DayRange"];
             unit: components["schemas"]["Unit"];
         };
+        /** @enum {string} */
+        Weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
     };
     responses: never;
     parameters: never;
@@ -233,6 +462,346 @@ export interface operations {
             };
             /** @description Missing or unknown token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_todos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoLists"];
+                };
+            };
+        };
+    };
+    create_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoInput"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description Invalid input; `error` says why */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description Invalid input; `error` says why */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was already deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    complete_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Optional; send `{}` or nothing when done alone */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteRequest"] | null;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description `with_id` is unknown or yourself */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uncheck_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nothing to uncheck */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    move_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description Not a repeating todo, or the date is on or after the following occurrence */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    skip_todo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Todo id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Todo"];
+                };
+            };
+            /** @description Not a repeating todo */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such todo, or it was deleted */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already done, or this is the last occurrence */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

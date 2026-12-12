@@ -1,0 +1,112 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT c.id AS \"completion_id!\", c.todo_id, t.title,\n               (SELECT COALESCE(SUM(p.delta), 0) FROM point_ledger p\n                WHERE p.reason = 'completion' AND p.ref_id = c.id) AS \"points!: i64\",\n               c.for_date AS \"for_date: NaiveDate\",\n               c.completed_by, c.with_id, c.completed_at,\n               c.id = (SELECT MAX(l.id) FROM completions l\n                       WHERE l.todo_id = c.todo_id AND l.undone_at IS NULL) AS \"can_uncheck!: bool\"\n           FROM completions c JOIN todos t ON t.id = c.todo_id\n           WHERE c.undone_at IS NULL AND t.deleted_at IS NULL AND c.completed_at >= ?\n           ORDER BY c.completed_at DESC, c.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "completion_id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "todo_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "todo_id"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "todos",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "points!: i64",
+        "ordinal": 3,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "for_date: NaiveDate",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "for_date"
+          }
+        }
+      },
+      {
+        "name": "completed_by",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "completed_by"
+          }
+        }
+      },
+      {
+        "name": "with_id",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "with_id"
+          }
+        }
+      },
+      {
+        "name": "completed_at",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "completed_at"
+          }
+        }
+      },
+      {
+        "name": "can_uncheck!: bool",
+        "ordinal": 8,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "fbfa3d0666b4a5f370a4178cf0da0c10f34b901c9df0ad81e8a182d31ebc3c48"
+}

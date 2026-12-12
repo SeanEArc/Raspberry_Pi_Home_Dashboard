@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO point_ledger (user_id, delta, reason, ref_id, created_at)\n         SELECT user_id, -delta, reason, ref_id, ?\n         FROM point_ledger\n         WHERE reason = 'completion' AND ref_id = ? AND delta > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "1233e73d02cdf27f9a11aff87ae4329a7b12c3cb7d1ccd9519c3ee9569940104"
+}

@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id AS \"id!\", for_date AS \"for_date: NaiveDate\" FROM completions\n           WHERE todo_id = ? AND undone_at IS NULL\n           ORDER BY id DESC LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "for_date: NaiveDate",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "for_date"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "81a0e22c79fbd6fd5399e7ab547b5ee74975a993d25f118bb6204bd981f2d2ad"
+}

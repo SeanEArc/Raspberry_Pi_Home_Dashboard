@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE completions SET undone_at = ?, undone_by = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "9d9458f4f28efaa918f4e39e1c8c20daaa2bd7ec79e10e8847684c56fe86c209"
+}

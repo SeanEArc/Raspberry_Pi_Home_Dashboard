@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT undone_by FROM completions",
+  "describe": {
+    "columns": [
+      {
+        "name": "undone_by",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "completions",
+            "name": "undone_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "23550616251b6f4b53800e7a38fceb07806fe190b4be438d52bf19b4e46a639d"
+}

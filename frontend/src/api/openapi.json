@@ -90,6 +90,374 @@
         ]
       }
     },
+    "/api/todos": {
+      "get": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Open todos sorted into Today, Week and Upcoming, plus this week's completions.",
+        "operationId": "list_todos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodoLists"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Adds a todo. A repeat starts on its first scheduled day on or after `due_date`.",
+        "operationId": "create_todo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; `error` says why"
+          },
+          "401": {
+            "description": "Not logged in"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/todos/{id}": {
+      "put": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Replaces a todo's fields. Keeping a repeat's rule and due date keeps its\nschedule (including a moved occurrence); changing either starts the series\nagain from the due date. Points already earned don't change.",
+        "operationId": "update_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TodoInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; `error` says why"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was deleted"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Hides a todo. The row stays, so points already earned keep their history.",
+        "operationId": "delete_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was already deleted"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/todos/{id}/complete": {
+      "post": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Marks the todo (or a repeat's current occurrence) done and awards the\npoints to the logged-in user, split with `with_id` if given. A repeat\nmoves on to its first scheduled day after today (or after the occurrence,\nif done early).",
+        "operationId": "complete_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Optional; send `{}` or nothing when done alone",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CompleteRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`with_id` is unknown or yourself"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was deleted"
+          },
+          "409": {
+            "description": "Already done"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Undoes the todo's latest completion: the points come back off with\ncancelling ledger rows, and a repeat goes back to the occurrence it covered.",
+        "operationId": "uncheck_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was deleted"
+          },
+          "409": {
+            "description": "Nothing to uncheck"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/todos/{id}/move": {
+      "post": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Repeats only: shows the current occurrence on another day, before the\nfollowing occurrence. The schedule carries on as before once it's done.",
+        "operationId": "move_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a repeating todo, or the date is on or after the following occurrence"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was deleted"
+          },
+          "409": {
+            "description": "Already done"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/todos/{id}/skip": {
+      "post": {
+        "tags": [
+          "todos"
+        ],
+        "summary": "Repeats only: skips the current occurrence with no points and no\ncompletion. An overdue repeat skips to today at the earliest.",
+        "operationId": "skip_todo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Todo id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Todo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a repeating todo"
+          },
+          "401": {
+            "description": "Not logged in"
+          },
+          "404": {
+            "description": "No such todo, or it was deleted"
+          },
+          "409": {
+            "description": "Already done, or this is the last occurrence"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/users": {
       "get": {
         "tags": [
@@ -139,6 +507,75 @@
   },
   "components": {
     "schemas": {
+      "CompleteRequest": {
+        "type": "object",
+        "properties": {
+          "with_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The other person, if you did it together. The points are split evenly\nand the completer gets the odd point."
+          }
+        }
+      },
+      "CompletedTodo": {
+        "type": "object",
+        "description": "One completion, for the \"done\" list on the phone.",
+        "required": [
+          "completion_id",
+          "todo_id",
+          "title",
+          "points",
+          "for_date",
+          "completed_by",
+          "completed_at",
+          "can_uncheck"
+        ],
+        "properties": {
+          "can_uncheck": {
+            "type": "boolean",
+            "description": "True for the todo's latest completion, the one that unchecking undoes."
+          },
+          "completed_at": {
+            "type": "string",
+            "description": "UTC, ISO 8601."
+          },
+          "completed_by": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "completion_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "for_date": {
+            "type": "string",
+            "format": "date",
+            "description": "The occurrence it covered."
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Points earned by this completion, both people together."
+          },
+          "title": {
+            "type": "string"
+          },
+          "todo_id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "with_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "Condition": {
         "type": "object",
         "required": [
@@ -272,11 +709,235 @@
           }
         }
       },
+      "MoveRequest": {
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the next occurrence should show instead."
+          }
+        }
+      },
+      "Repeat": {
+        "type": "object",
+        "description": "How a todo repeats. Every N days, or every N weeks on the given weekdays.",
+        "required": [
+          "unit",
+          "every"
+        ],
+        "properties": {
+          "every": {
+            "type": "integer",
+            "format": "int32",
+            "description": "N in \"every N days/weeks\", 1 to 99.",
+            "minimum": 0
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The last day of the series, if it ends."
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Weekday"
+            },
+            "description": "Weekly repeats only: the days it falls on. Empty for daily repeats."
+          }
+        }
+      },
+      "Todo": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "points",
+          "created_by",
+          "done"
+        ],
+        "properties": {
+          "assignee_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`null` means shared: either person can do it."
+          },
+          "created_by": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "A one-off that was completed, or a repeat whose last occurrence was."
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The day it shows. For a repeat, the day the next occurrence shows."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "list": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TodoList",
+                "description": "`null` when done."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurrence_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Repeats only: the scheduled date of the next occurrence. Differs from\n`due_date` only when that occurrence was moved."
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Repeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "TodoInput": {
+        "type": "object",
+        "description": "The body for creating or editing a todo. Editing replaces every field.",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "assignee_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`null` means shared."
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "Required for a repeat, where it is the first day of the series."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "points": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1 to 1,000. Defaults to 5."
+          },
+          "repeat": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Repeat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "1 to 200 characters."
+          }
+        }
+      },
+      "TodoList": {
+        "type": "string",
+        "description": "Which phone list a todo is in. Worked out from the due date each time.",
+        "enum": [
+          "today",
+          "week",
+          "upcoming"
+        ]
+      },
+      "TodoLists": {
+        "type": "object",
+        "required": [
+          "today",
+          "week",
+          "upcoming",
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompletedTodo"
+            },
+            "description": "Completions from today and the 6 days before, newest first."
+          },
+          "today": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Todo"
+            }
+          },
+          "upcoming": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Todo"
+            }
+          },
+          "week": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Todo"
+            }
+          }
+        }
+      },
       "Unit": {
         "type": "string",
         "enum": [
-          "fahrenheit",
-          "celsius"
+          "day",
+          "week"
         ]
       },
       "User": {
@@ -329,6 +990,18 @@
             "$ref": "#/components/schemas/Unit"
           }
         }
+      },
+      "Weekday": {
+        "type": "string",
+        "enum": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ]
       }
     },
     "securitySchemes": {

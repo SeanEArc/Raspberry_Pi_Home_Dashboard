@@ -140,7 +140,7 @@ The phone uses normal JSON requests, like a FastAPI client:
 
 | Action on the phone | Request |
 | --- | --- |
-| Load todos for today | `GET /api/todos?scope=day` |
+| Load the Today, Week, Upcoming and done lists | `GET /api/todos` |
 | Add a todo | `POST /api/todos` |
 | Check a todo off | `POST /api/todos/{id}/complete` |
 | Uncheck it | `DELETE /api/todos/{id}/complete` |

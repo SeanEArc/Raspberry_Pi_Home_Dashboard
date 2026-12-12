@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE todos\n         SET title = ?, notes = ?, assignee_id = ?, points = ?, due_date = ?, occurrence_date = ?,\n             repeat_unit = ?, repeat_every = ?, repeat_weekdays = ?, repeat_start = ?, repeat_until = ?\n         WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 12
+    },
+    "nullable": []
+  },
+  "hash": "da0490559fb16763ef932be61e567d774a8a56726518cdedb7167eebd03dfdc3"
+}

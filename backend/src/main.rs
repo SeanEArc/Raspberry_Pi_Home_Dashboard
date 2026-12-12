@@ -3,6 +3,7 @@ mod config;
 mod db;
 mod error;
 mod jobs;
+mod repeat;
 mod routes;
 mod state;
 mod weather;

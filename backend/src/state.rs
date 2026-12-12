@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use chrono::{DateTime, Local};
 use sqlx::SqlitePool;
 use tokio::sync::RwLock;
 
@@ -12,6 +13,9 @@ pub struct AppState {
     pub db: SqlitePool,
     /// Filled by the weather job; `None` until the first successful fetch.
     pub weather: Arc<RwLock<Option<Weather>>>,
+    /// The current local time. "Today" (for todo lists and repeats) uses the
+    /// server's time zone, so the Pi's must be set. Tests swap in a fixed time.
+    pub clock: fn() -> DateTime<Local>,
 }
 
 impl AppState {
@@ -19,6 +23,11 @@ impl AppState {
         AppState {
             db,
             weather: Arc::new(RwLock::new(None)),
+            clock: Local::now,
         }
+    }
+
+    pub fn now(&self) -> DateTime<Local> {
+        (self.clock)()
     }
 }

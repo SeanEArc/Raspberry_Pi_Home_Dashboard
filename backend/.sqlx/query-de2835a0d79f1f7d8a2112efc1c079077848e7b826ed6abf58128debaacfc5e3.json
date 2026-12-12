@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO completions (todo_id, for_date, completed_by, with_id, completed_at)\n         VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "de2835a0d79f1f7d8a2112efc1c079077848e7b826ed6abf58128debaacfc5e3"
+}
