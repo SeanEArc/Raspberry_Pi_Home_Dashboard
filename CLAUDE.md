@@ -14,7 +14,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 
 ## Current state
 
-- The current milestone is **1.4 Points and leaderboard**. 1.3 Todos is done: tables, PIN login, repeat rules in `src/repeat.rs`, todo endpoints in `src/routes/todos.rs`, and the phone UI in `frontend/src/phone/`, tested on a real phone. Completing and unchecking already write ledger rows; `GET /api/points`, the leaderboard and the mirror's Todos page are left. Swagger UI is at `/docs` (Authorize with a token from `POST /api/login`). 0.2 Pi setup is paused until the Pi is out. 0.1 is done except the README stub, which is postponed. 1.1 (server skeleton) and 1.2 (top section) are built and run in dev; only the 1.1 "deploy to the Pi" step is left. The mirror doesn't read events (1.6) or todos yet, so the Halo panel shows empty states.
+- The current milestone is **1.4 Points** (the leaderboard was dropped). `GET /api/points` (`src/routes/points.rs`) and the mirror's Todos page (`frontend/src/mirror/TodosPanel.tsx`, at `/mirror/todos` until page switching) are built; only a check on the real mirror screen is left. 1.3 Todos is done: tables, PIN login, repeat rules in `src/repeat.rs`, todo endpoints in `src/routes/todos.rs`, and the phone UI in `frontend/src/phone/`. Weeks run Sunday to Saturday. Swagger UI is at `/docs` (Authorize with a token from `POST /api/login`). 0.2 Pi setup is paused until the Pi is out. 0.1 is done except the README stub, which is postponed. 1.1 (server skeleton) and 1.2 (top section) are built and run in dev; only the 1.1 "deploy to the Pi" step is left. The Home page's Halo panel doesn't read events (1.6) or todos yet, so it shows empty states.
 - Phone testing: `npm run dev -- --host` in `frontend/` (home Wi-Fi only), then open `http://<PC's LAN IP>:5173/`. The dev PC needs WSL mirrored networking and firewall rules for port 5173; they, and how to remove them, are listed in the Phase 1 notes of the tracker.
 - `cheatsheets/` is a standalone Rust learning sandbox (a terminal demo plus `RUST_CHEAT_SHEET.md`), not product code, and the whole folder is gitignored. Its code is heavily commented for teaching, so keep that style there. Run it with `cargo run --manifest-path cheatsheets/Cargo.toml`.
 - Dev: copy `backend/.env.example` to `backend/.env` and set `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` (weather stays off without them) and `USER1_PIN`/`USER2_PIN` (users are created on first start only, into an empty table). Run `cargo run` in `backend/` and `npm run dev` in `frontend/`, then open `http://localhost:5173/mirror`. Vite proxies `/api` and `/ws` to `127.0.0.1:8080`. Use the IP and not `localhost`, because Node may resolve `localhost` to IPv6.
@@ -43,7 +43,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 - Completing a todo writes the `completions` row and the ledger row **in one transaction**. Unchecking adds a negative ledger row instead of deleting anything.
 - Whoever completes a todo gets the points, even if it was assigned to the other person.
 - Redeeming a reward checks the balance, writes a negative ledger row, and creates a `redemptions` voucher. `used_at` is set later when the voucher is used.
-- The leaderboard is a query over `point_ledger` for a day or week range, with no table of its own.
+- Points never expire or reset. There's no leaderboard for now (dropped Dec 12, 2026).
 - Tables: `users`, `todos` (with `assignee_id`, where null means shared), `completions`, `point_ledger`, `rewards`, `redemptions`. Columns are listed in PLAN.md.
 
 **Auth:** the phone picks a user and enters a 4-digit PIN. `POST /api/login` returns a random token, which the phone stores and sends as `Authorization: Bearer`. A custom extractor gives each handler the current user. This auth only prevents mix-ups between the two users on the home LAN. It is not a defense against attackers, so treat any exposure beyond the LAN (Tailscale in phase 2) as a separate security change.
@@ -56,7 +56,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 - The fixed Editorial top has a gold small-caps weekday, a large serif date, the time in italics, a gold rule, current weather, and a 5-day forecast.
 - The Halo bottom panel rotates every 10 s through Today, Week ahead, and Coming up, with page dots.
 - Fonts are Fraunces (serif) and Inter (all-caps labels), with warm off-white text and gold accent `#e9cba7`. Define them as CSS variables.
-- There are four pages (Home, Sean, Partner, Todos and leaderboard). Only the bottom panel changes between them, and per-person markers tag events and todos.
+- There are four pages (Home, Sean, Partner, Todos). Only the bottom panel changes between them, and per-person markers tag events and todos.
 
 **Build and deploy:** development runs in WSL2 on Windows, with the Axum server and Vite dev server side by side (Vite proxies `/api` and `/ws`). Pi builds are cross-compiled with `cross` for `aarch64-unknown-linux-gnu`, then the binary and `frontend/dist` are copied over. A systemd service runs the server, and the kiosk opens `http://localhost:8080/mirror`. RAM is the main constraint on the 4 GB Pi, so justify any new dependency or background process against it.
 

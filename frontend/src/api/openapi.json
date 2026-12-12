@@ -90,12 +90,35 @@
         ]
       }
     },
+    "/api/points": {
+      "get": {
+        "tags": [
+          "points"
+        ],
+        "summary": "Everyone's point balance, in user order.",
+        "operationId": "list_points",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Balance"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/todos": {
       "get": {
         "tags": [
           "todos"
         ],
-        "summary": "Open todos sorted into Today, Week and Upcoming, plus this week's completions.",
+        "summary": "Open todos sorted into Today, Week (through Saturday) and Upcoming, plus\nthis week's completions. Weeks run Sunday to Saturday.",
         "operationId": "list_todos",
         "responses": {
           "200": {
@@ -507,6 +530,34 @@
   },
   "components": {
     "schemas": {
+      "Balance": {
+        "type": "object",
+        "description": "One person's balance.",
+        "required": [
+          "user_id",
+          "name",
+          "color",
+          "balance"
+        ],
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Every point earned, minus unchecks and (from milestone 1.5) rewards."
+          },
+          "color": {
+            "type": "string",
+            "description": "Marker color as a CSS hex value, such as `#8fb8de`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "CompleteRequest": {
         "type": "object",
         "properties": {
@@ -911,7 +962,7 @@
             "items": {
               "$ref": "#/components/schemas/CompletedTodo"
             },
-            "description": "Completions from today and the 6 days before, newest first."
+            "description": "Completions from this week (since Sunday), newest first."
           },
           "today": {
             "type": "array",

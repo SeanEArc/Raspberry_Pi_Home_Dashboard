@@ -2,6 +2,7 @@
 
 mod auth;
 mod health;
+mod points;
 mod todos;
 mod weather;
 
@@ -41,6 +42,7 @@ use crate::{error::AppError, state::AppState};
         todos::uncheck_todo,
         todos::skip_todo,
         todos::move_todo,
+        points::list_points,
     ),
     modifiers(&BearerAuth)
 )]
@@ -79,6 +81,7 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
         )
         .route("/todos/{id}/skip", post(todos::skip_todo))
         .route("/todos/{id}/move", post(todos::move_todo))
+        .route("/points", get(points::list_points))
         .route("/openapi.json", get(|| async { Json(ApiDoc::openapi()) }))
         // An unknown API path is a JSON 404, not the React app.
         .fallback(|| async { AppError::NotFound });

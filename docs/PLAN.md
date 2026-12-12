@@ -4,7 +4,7 @@ Dec 7, 2026 · Sean
 
 ## Summary
 
-The MVP is a single Rust server on the Pi 5 that serves one web app to two screens: the mirror (Chromium in kiosk mode) and your phones. It shows four pages (Home, Sean, Partner, Todos and leaderboard), stores todos, points and rewards in SQLite, and lets either phone add or complete todos and switch the mirror's page live.
+The MVP is a single Rust server on the Pi 5 that serves one web app to two screens: the mirror (Chromium in kiosk mode) and your phones. It shows four pages (Home, Sean, Partner, Todos), stores todos, points and rewards in SQLite, and lets either phone add or complete todos and switch the mirror's page live.
 
 Key decisions in this plan:
 
@@ -32,7 +32,7 @@ Every feature from Sean's notes, grouped by area, with the phase it lands in.
 
 | Area | Feature | Phase |
 | --- | --- | --- |
-| Display | Four pages: Home, Sean, Partner, Todos and leaderboard | MVP |
+| Display | Four pages: Home, Sean, Partner, Todos | MVP |
 | Display | Auto-rotate between pages on a timer, with a pause | MVP |
 | Display | Clock, date and weather with 5-day forecast | MVP |
 | Display | Screen sleep at night or when nobody is around | Phase 2 |
@@ -43,7 +43,7 @@ Every feature from Sean's notes, grouped by area, with the phase it lands in.
 | Todos | Complete a todo: record who did it and when, and award the points | MVP |
 | Todos | Repeating todos (every day, twice a week, every other Saturday) | MVP |
 | Points | Running balance per person, from a ledger of every change | MVP |
-| Points | Leaderboard for today and this week | MVP |
+| Points | Leaderboard for today and this week | Dropped for now (Dec 12, 2026); balances only |
 | Rewards | Create rewards with a point cost, such as "1 free Canes run" for 1,000 points | MVP |
 | Rewards | Redeem a reward, deduct the points, and mark it used later | MVP |
 | Rewards | Streaks, badges and weekly winner | Phase 3 |
@@ -62,7 +62,7 @@ All four pages keep the Editorial top (date, time, weather, forecast). Only the 
 | 1. Home | Both people's schedule and todos for today, then week ahead and coming up | The default page, matching the design as drawn. |
 | 2. Sean | Sean's events today and this week, Sean's open todos, point balance, rewards Sean can afford | Only Sean's items. |
 | 3. Partner | The same as Sean's page with her events, todos, points and rewards | Only her items. Her name goes in settings. |
-| 4. Todos and leaderboard | Open todos for today and this week, todos completed today and this week with who did them, and points earned per person | Details to decide later, per Sean's note. |
+| 4. Todos | Open todos for today and this week, todos completed today and this week with who did them, and each person's point balance | Shows today and this week together. At `/mirror/todos` until page switching (1.7, 1.8). |
 
 The bottom panel rotates every 10 seconds within a page, and the mirror moves to the next page every few cycles (interval adjustable). A phone can jump to a page and hold it there until released.
 
@@ -99,9 +99,9 @@ A todo can repeat on a fixed calendar, for example "wash dishes" every day, or "
 The lists come from the due date, so a todo moves between them on its own as days pass. "Today" uses the server's local date, so the Pi's time zone must be set correctly.
 
 - **Today:** due today or overdue.
-- **Week:** due in the next 6 days after today.
+- **Week:** due after today and by Saturday. Weeks run Sunday to Saturday, so on Saturday this list is empty.
 - **Upcoming:** due later, or no due date.
-- Completed todos leave the open lists. The Todos and leaderboard page shows them as completed today and this week.
+- Completed todos leave the open lists. The Todos page shows them as completed today and this week (since Sunday).
 
 ### Data model (SQLite)
 
@@ -115,7 +115,7 @@ The lists come from the due date, so a todo moves between them on its own as day
 | rewards | id, title, cost, created_by, active | The reward catalog. |
 | redemptions | id, reward_id, user_id, cost_at_redeem, redeemed_at, used_at | Vouchers. used_at stays empty until the reward is used. |
 
-The leaderboard is a query over point_ledger for today or this week, so it needs no table of its own.
+Points never expire or reset: a balance builds up forever. A leaderboard (a query over point_ledger for a day or week) was dropped for now.
 
 ## Phone viewing and control
 
@@ -285,7 +285,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 2. Server skeleton: Axum, SQLite, serves the React build to the mirror and a phone
 3. Top section: date, time, weather and 5-day forecast
 4. Todos: planning, database and phone UI
-5. Points ledger, balances and the Todos and leaderboard page
+5. Points ledger, balances and the Todos page
 6. Rewards: create, redeem, mark used
 7. Calendar: try TimeTree first, behind a swappable calendar source, with ICS as the fallback
 8. Sean and Partner pages
@@ -310,8 +310,8 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 - [ ] How should an event be assigned to a person: separate calendars, or a tag in the title?
 - [x] If a shared todo is done by both of you together, do you split the points? **Yes, evenly; the completer gets the odd point.**
 - [ ] Can anyone create rewards for anyone, or only for themselves? Does a reward need the other person's OK to redeem?
-- [ ] Do points ever expire or reset (weekly winner vs lifetime balance)?
-- [ ] What should the Todos and leaderboard page show first: today, this week, or both?
+- [x] Do points ever expire or reset (weekly winner vs lifetime balance)? **No; the balance builds up forever.**
+- [x] What should the Todos page show first: today, this week, or both? **Both. Weeks run Sunday to Saturday.**
 - [ ] Is the mirror only for home Wi-Fi, or do you want phone access from outside the house?
 
 ### Assumptions in this plan

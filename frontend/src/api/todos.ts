@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from './client'
+import { POINTS } from './points'
 import type { components } from './schema'
 
 export type Todo = components['schemas']['Todo']
@@ -22,12 +23,16 @@ export function useTodos() {
   })
 }
 
-/** A mutation that refreshes the todo lists when it finishes, either way. */
+/** A mutation that refreshes the todo lists and balances when it finishes, either way. */
 function useTodoMutation<V>(request: (vars: V) => Promise<unknown>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: request,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: TODOS }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: TODOS }),
+        queryClient.invalidateQueries({ queryKey: POINTS }),
+      ]),
   })
 }
 

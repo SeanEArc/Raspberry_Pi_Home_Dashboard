@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone's point balance, in user order. */
+        get: operations["list_points"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/todos": {
         parameters: {
             query?: never;
@@ -62,7 +79,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Open todos sorted into Today, Week and Upcoming, plus this week's completions. */
+        /**
+         * Open todos sorted into Today, Week (through Saturday) and Upcoming, plus
+         *     this week's completions. Weeks run Sunday to Saturday.
+         */
         get: operations["list_todos"];
         put?: never;
         /** Adds a todo. A repeat starts on its first scheduled day on or after `due_date`. */
@@ -199,6 +219,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One person's balance. */
+        Balance: {
+            /**
+             * Format: int64
+             * @description Every point earned, minus unchecks and (from milestone 1.5) rewards.
+             */
+            balance: number;
+            /** @description Marker color as a CSS hex value, such as `#8fb8de`. */
+            color: string;
+            name: string;
+            /** Format: int64 */
+            user_id: number;
+        };
         CompleteRequest: {
             /**
              * Format: int64
@@ -358,7 +391,7 @@ export interface components {
          */
         TodoList: "today" | "week" | "upcoming";
         TodoLists: {
-            /** @description Completions from today and the 6 days before, newest first. */
+            /** @description Completions from this week (since Sunday), newest first. */
             done: components["schemas"]["CompletedTodo"][];
             today: components["schemas"]["Todo"][];
             upcoming: components["schemas"]["Todo"][];
@@ -466,6 +499,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_points: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Balance"][];
+                };
             };
         };
     };

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Route, Routes } from 'react-router'
 
 import Clock from '../shared/Clock'
 import Weather from '../shared/Weather'
 import HaloPanel from './HaloPanel'
 import styles from './MirrorPage.module.css'
+import TodosPanel from './TodosPanel'
 
 // The design is laid out on a 1440 × 2560 grid. The stage is drawn at that
 // size and scaled to fit: 1.5× on the 2160 × 3840 mirror, smaller on a laptop.
@@ -21,7 +23,11 @@ function useStageScale(): number {
   return scale
 }
 
-/** The mirror: Editorial top (fixed), empty middle for the reflection, Halo panel at the bottom. */
+/**
+ * The mirror: Editorial top (fixed), empty middle for the reflection, and a
+ * bottom panel that depends on the page: Home at `/mirror`, Todos at
+ * `/mirror/todos`. Switching pages from the phone comes in milestone 1.8.
+ */
 export default function MirrorPage() {
   const scale = useStageScale()
 
@@ -33,7 +39,10 @@ export default function MirrorPage() {
           <hr className={styles.rule} />
           <Weather />
         </header>
-        <HaloPanel />
+        <Routes>
+          <Route path="todos" element={<TodosPanel />} />
+          <Route path="*" element={<HaloPanel />} />
+        </Routes>
       </div>
     </div>
   )

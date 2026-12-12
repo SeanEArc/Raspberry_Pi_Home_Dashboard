@@ -10,7 +10,7 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
 };
-use chrono::{DateTime, Days, Local, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Days, Local, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{Sqlite, SqliteExecutor, SqlitePool, Transaction};
 use utoipa::ToSchema;
@@ -26,8 +26,6 @@ const DEFAULT_POINTS: i64 = 5;
 const MAX_POINTS: i64 = 1000;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_NOTES_CHARS: usize = 2000;
-/// The Week list covers this many days after today.
-const WEEK_DAYS: u64 = 6;
 
 // ---- API types ----
 
@@ -101,7 +99,7 @@ pub struct TodoLists {
     pub today: Vec<Todo>,
     pub week: Vec<Todo>,
     pub upcoming: Vec<Todo>,
-    /// Completions from today and the 6 days before, newest first.
+    /// Completions from this week (since Sunday), newest first.
     pub done: Vec<CompletedTodo>,
 }
 
@@ -196,10 +194,16 @@ impl TodoRow {
     }
 }
 
+/// The Sunday that starts the week `day` is in. Weeks run Sunday to Saturday.
+fn week_start(day: NaiveDate) -> NaiveDate {
+    day - Days::new(u64::from(day.weekday().num_days_from_sunday()))
+}
+
 fn list_for(due_date: Option<NaiveDate>, today: NaiveDate) -> TodoList {
+    let saturday = week_start(today) + Days::new(6);
     match due_date {
         Some(due) if due <= today => TodoList::Today,
-        Some(due) if due <= today + Days::new(WEEK_DAYS) => TodoList::Week,
+        Some(due) if due <= saturday => TodoList::Week,
         _ => TodoList::Upcoming,
     }
 }
@@ -421,7 +425,8 @@ fn split_points(points: i64, completer: i64, with: Option<i64>) -> Vec<(i64, i64
 
 // ---- Handlers ----
 
-/// Open todos sorted into Today, Week and Upcoming, plus this week's completions.
+/// Open todos sorted into Today, Week (through Saturday) and Upcoming, plus
+/// this week's completions. Weeks run Sunday to Saturday.
 #[utoipa::path(get, path = "/api/todos", responses((status = 200, body = TodoLists)))]
 pub async fn list_todos(State(state): State<AppState>) -> Result<Json<TodoLists>, AppError> {
     let now = state.now();
@@ -442,8 +447,9 @@ pub async fn list_todos(State(state): State<AppState>) -> Result<Json<TodoLists>
         }
     }
 
-    // Local midnight six days ago, as a stored UTC timestamp.
-    let since = (today - Days::new(WEEK_DAYS))
+    // Local midnight at the start of Sunday, as a stored UTC timestamp.
+    let sunday = week_start(today);
+    let since = sunday
         .and_hms_opt(0, 0, 0)
         .and_then(|midnight| midnight.and_local_timezone(Local).earliest())
         .map(stamp)
@@ -915,7 +921,8 @@ mod tests {
     use crate::routes::testing::{PARTNER, SEAN, call, get, login, seeded_state};
     use crate::state::AppState;
 
-    // December 2026: Sun 13, Mon 14, Tue 15, Wed 16, Thu 17, Fri 18, Mon 21, Tue 22.
+    // December 2026: Sat 12, Sun 13, Mon 14, Tue 15, Wed 16, Thu 17, Fri 18,
+    // Sat 19, Sun 20, Mon 21, Tue 22. Weeks run Sunday to Saturday.
 
     /// Sets "now" to noon on the given December 2026 day.
     macro_rules! on_day {
@@ -996,8 +1003,8 @@ mod tests {
             ("Someday", Value::Null),
             ("Today", json!("2026-12-14")),
             ("Overdue", json!("2026-12-13")),
-            ("Sunday", json!("2026-12-20")),
-            ("Next Monday", json!("2026-12-21")),
+            ("Saturday", json!("2026-12-19")),
+            ("Next Sunday", json!("2026-12-20")),
         ] {
             create(&state, &sean, json!({ "title": title, "due_date": due })).await;
         }
@@ -1005,13 +1012,47 @@ mod tests {
         let (status, lists) = get(&state, "/api/todos").await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(titles(&lists["today"]), ["Overdue", "Today"]);
-        assert_eq!(titles(&lists["week"]), ["Sunday"]);
-        assert_eq!(titles(&lists["upcoming"]), ["Next Monday", "Someday"]);
+        assert_eq!(titles(&lists["week"]), ["Saturday"]);
+        assert_eq!(titles(&lists["upcoming"]), ["Next Sunday", "Someday"]);
         let first = &lists["today"][0];
         assert_eq!(first["points"], 5);
         assert_eq!(first["assignee_id"], Value::Null);
         assert_eq!(first["created_by"], SEAN);
         assert_eq!(first["list"], "today");
+    }
+
+    #[tokio::test]
+    async fn the_done_list_covers_sunday_to_saturday() {
+        let (mut state, sean, _) = setup().await;
+        let first = create(&state, &sean, json!({ "title": "Saturday chore" })).await;
+        let second = create(&state, &sean, json!({ "title": "Sunday chore" })).await;
+
+        on_day!(state, 12);
+        post(
+            &state,
+            &sean,
+            &format!("/api/todos/{}/complete", first["id"]),
+            None,
+        )
+        .await;
+        on_day!(state, 13);
+        post(
+            &state,
+            &sean,
+            &format!("/api/todos/{}/complete", second["id"]),
+            None,
+        )
+        .await;
+
+        // Saturday the 19th is still the week that started on Sunday the 13th.
+        on_day!(state, 19);
+        let (_, lists) = get(&state, "/api/todos").await;
+        assert_eq!(titles(&lists["done"]), ["Sunday chore"]);
+
+        // A new week starts on Sunday the 20th.
+        on_day!(state, 20);
+        let (_, lists) = get(&state, "/api/todos").await;
+        assert!(titles(&lists["done"]).is_empty());
     }
 
     #[tokio::test]

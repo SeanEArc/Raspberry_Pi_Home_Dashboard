@@ -8,7 +8,7 @@ import {
   useMoveTodo,
   useSkipTodo,
 } from '../api/todos'
-import { dueLabel, repeatLabel, todayIso } from './dates'
+import { dueLabel, repeatLabel, todayIso } from '../shared/dates'
 import styles from './Phone.module.css'
 
 interface Props {

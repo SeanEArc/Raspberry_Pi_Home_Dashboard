@@ -8,8 +8,8 @@ const ROTATE_MS = 10_000
 
 /**
  * The bottom panel. Rotates through Today, Week ahead and Coming up every 10 s;
- * the dots show which view is up. Events (milestone 1.6) and todos (1.3) are
- * not built yet, so the lists show empty states.
+ * the dots show which view is up. These lists don't read events (milestone
+ * 1.6) or todos yet, so they show empty states. The Todos page is TodosPanel.
  */
 export default function HaloPanel() {
   const [index, setIndex] = useState(0)

@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 
 import type { User } from '../api/auth'
 import { type Todo, type TodoInput, type Weekday, useCreateTodo, useUpdateTodo } from '../api/todos'
-import { WEEKDAYS, todayIso, weekdayLabel } from './dates'
+import { WEEKDAYS, todayIso, weekdayLabel } from '../shared/dates'
 import styles from './Phone.module.css'
 
 type RepeatKind = 'none' | 'day' | 'week'

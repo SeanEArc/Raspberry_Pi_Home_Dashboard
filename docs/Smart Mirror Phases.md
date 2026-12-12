@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.4 Points and leaderboard** (the ledger writes were built in 1.3; the points and leaderboard endpoints and the mirror's Todos page are next). 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.4 Points** (built: `GET /api/points` and the mirror's Todos page at `/mirror/todos`; waiting for a check on the real mirror screen). The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Current focus: **1.4 Points and leaderboard** (the ledger writes were built in 1
 | 1.1 | Server skeleton | In progress | Axum serves `/api/health` and the React build, on the Pi |
 | 1.2 | Top section: date, time and weather | Done | Mirror shows live time, date, weather and forecast |
 | 1.3 | Todos: planning, database and UI | Done | You can add, complete and uncheck todos from a phone |
-| 1.4 | Points and leaderboard | In progress | Completing a todo adds points; Todos page shows the leaderboard |
+| 1.4 | Points | In progress | Completing a todo adds points; Todos page shows each person's balance |
 | 1.5 | Rewards | Not started | Create, redeem and use a reward; points deduct |
 | 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
 | 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
@@ -80,12 +80,13 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner *(built in `frontend/src/phone/`; tested on a real phone Dec 12, 2026)*
 - [x] Tests for create, complete and uncheck, including split points and repeat advance, skip, move and uncheck
 
-### 1.4 Points and leaderboard
+### 1.4 Points
 
 - [x] ~~`point_ledger` migration~~; completion and ledger row written in one transaction *(both built in 1.3)*
 - [x] Unchecking writes a negative ledger row *(built in 1.3)*
-- [ ] `GET /api/points` (balances) and `GET /api/leaderboard?range=day|week`
-- [ ] Todos and leaderboard mirror page: open, completed today and this week, points per person
+- [x] `GET /api/points` (balances, no login so the mirror can read them) ~~and `GET /api/leaderboard?range=day|week`~~ *(leaderboard dropped)*
+- [x] Weeks run Sunday to Saturday: the phone's This week and Done lists follow it
+- [ ] Todos mirror page at `/mirror/todos`: open todos today and this week, done today and this week with who did them, and each person's balance *(built and checked in a browser; tick after a look on the mirror screen)*
 
 ### 1.5 Rewards
 
@@ -197,4 +198,8 @@ Notes:
 | Dec 12, 2026 | Editing a repeat with the same rule and due date keeps its schedule (and any move); changing either restarts it from the due date | Renaming or re-pointing a chore shouldn't reset it; a new rule needs a new anchor |
 | Dec 12, 2026 | A one-off is done when completed for its current due date, so moving a done todo's due date reopens it | One rule for one-offs and repeats; "do it again next week" works by editing the date |
 | Dec 12, 2026 | Swagger UI uses utoipa-swagger-ui's `vendored` feature | Its files come from crates.io instead of a GitHub download at build time, so `cross` builds need no network; adds about 2 MB to the binary, read only when `/docs` is opened |
+| Dec 12, 2026 | Points never expire or reset; the balance builds up forever | Simple, and rewards can be saved up for |
+| Dec 12, 2026 | Weeks run Sunday to Saturday, for the This week lists and Done this week | Matches a wall calendar; on Saturday This week is empty and everything later is Upcoming |
+| Dec 12, 2026 | No leaderboard for now; the Todos page shows today and this week together, with each person's balance | Not wanted yet; a weekly winner could come back in Phase 3 |
+| Dec 12, 2026 | The Todos page is at `/mirror/todos` until the mirror can switch pages (1.7, 1.8) | Lets it be built and checked now without the remote |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |
