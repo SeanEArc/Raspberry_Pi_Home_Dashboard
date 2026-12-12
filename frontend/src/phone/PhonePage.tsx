@@ -1,16 +1,32 @@
-import { Link } from 'react-router'
+import { useMe } from '../api/auth'
+import { useToken } from '../api/client'
+import LoginScreen from './LoginScreen'
+import styles from './Phone.module.css'
+import TodosScreen from './TodosScreen'
 
-/** Placeholder until the phone app (todos, points, remote) starts in milestone 1.3. */
+/** The phone app at `/`: log in once, then the todo lists. */
 export default function PhonePage() {
+  const token = useToken()
+  const me = useMe()
+
+  if (!token) return <LoginScreen />
+  if (me.data) return <TodosScreen me={me.data} />
+
+  // A rejected token is cleared by the API client, which shows the login
+  // screen again; anything else means the server can't be reached.
   return (
-    <main style={{ padding: 24, fontSize: 18, lineHeight: 1.5 }}>
-      <h1 style={{ fontWeight: 400, color: 'var(--color-gold)' }}>Mirror</h1>
-      <p>The phone app arrives with todos.</p>
-      <p>
-        <Link to="/mirror" style={{ color: 'var(--color-text)' }}>
-          Open the mirror view
-        </Link>
-      </p>
+    <main className={styles.page}>
+      <h1 className={styles.title}>Mirror</h1>
+      {me.isError ? (
+        <>
+          <p className={styles.error}>Can't reach the mirror: {me.error.message}</p>
+          <button className={styles.button} onClick={() => me.refetch()}>
+            Try again
+          </button>
+        </>
+      ) : (
+        <p className={styles.muted}>Loading…</p>
+      )}
     </main>
   )
 }

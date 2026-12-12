@@ -19,6 +19,7 @@ use utoipa::{
     Modify, OpenApi,
     openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme},
 };
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::{error::AppError, state::AppState};
 
@@ -88,6 +89,8 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
 
     Router::new()
         .nest("/api", api)
+        // Interactive API docs. "Authorize" takes a token from POST /api/login.
+        .merge(SwaggerUi::new("/docs").url("/docs/openapi.json", ApiDoc::openapi()))
         .fallback_service(spa)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -141,6 +144,16 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(body["unit"], "fahrenheit");
         assert_eq!(body["current"]["condition"]["icon"], "partly-cloudy");
+    }
+
+    #[tokio::test]
+    async fn swagger_ui_serves_the_spec() {
+        let state = test_state().await;
+        let (status, spec) = get(&state, "/docs/openapi.json").await;
+        assert_eq!(status, StatusCode::OK);
+        assert!(spec["paths"]["/api/todos"].is_object());
+        let (status, _) = get(&state, "/docs/").await;
+        assert_eq!(status, StatusCode::OK);
     }
 
     #[tokio::test]

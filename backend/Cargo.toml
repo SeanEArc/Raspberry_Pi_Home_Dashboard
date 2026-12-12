@@ -17,6 +17,7 @@ tower-http = { version = "0.7.1", features = ["fs", "trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 utoipa = { version = "6.0.0", features = ["chrono"] }
+utoipa-swagger-ui = { version = "10", default-features = false, features = ["axum", "vendored"] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"

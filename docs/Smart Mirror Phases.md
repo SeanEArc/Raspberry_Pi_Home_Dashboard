@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.3 Todos** (backend done: tables, PIN login, repeats and endpoints; Swagger UI and the phone UI next). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.3 Todos** (backend and Swagger UI done; phone UI built and waiting for a test on a real phone). 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -76,8 +76,8 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] PIN login: `POST /api/login` returns a token; Bearer token extractor gives handlers the current user *(also `GET /api/users` for the picker and `GET /api/me` to check a saved token)*
 - [x] Repeating todos: repeat rule on todos, completion advances due_date, skip or move the next occurrence, end date (moved up from Phase 2)
 - [x] Endpoints: list, create, update, delete, complete, uncheck, skip, move
-- [ ] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript *(OpenAPI and TS types done; Swagger UI at `/docs` still to add)*
-- [ ] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner
+- [x] utoipa OpenAPI + Swagger UI at `/docs`; generate TS types with openapi-typescript
+- [ ] Phone UI: today, this week, upcoming lists; add todo form with points, assignee and repeat; tap to complete, with an optional "did it with" partner *(built in `frontend/src/phone/`; tick after trying it on a phone)*
 - [x] Tests for create, complete and uncheck, including split points and repeat advance, skip, move and uncheck
 
 ### 1.4 Points and leaderboard
@@ -190,4 +190,5 @@ Notes:
 | Dec 12, 2026 | Move is for repeats only and must land before the following occurrence; one-offs change their due date by editing | Keeps one occurrence at a time without an exceptions table |
 | Dec 12, 2026 | Editing a repeat with the same rule and due date keeps its schedule (and any move); changing either restarts it from the due date | Renaming or re-pointing a chore shouldn't reset it; a new rule needs a new anchor |
 | Dec 12, 2026 | A one-off is done when completed for its current due date, so moving a done todo's due date reopens it | One rule for one-offs and repeats; "do it again next week" works by editing the date |
+| Dec 12, 2026 | Swagger UI uses utoipa-swagger-ui's `vendored` feature | Its files come from crates.io instead of a GitHub download at build time, so `cross` builds need no network; adds about 2 MB to the binary, read only when `/docs` is opened |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

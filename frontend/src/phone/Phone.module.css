@@ -1,0 +1,286 @@
+/* The phone app: the mirror's tokens (index.css) at phone sizes. */
+
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 18px 96px;
+  min-height: 100dvh;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* ---- Header ---- */
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-size: 30px;
+  font-weight: 400;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.linkButton {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Sections and rows ---- */
+
+.section {
+  margin-top: 28px;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.empty {
+  padding: 14px 0;
+  color: var(--color-text-dim);
+  font-style: italic;
+}
+
+.row {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+.check {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-gold);
+  background: none;
+  color: var(--color-bg);
+  cursor: pointer;
+}
+
+.check:disabled {
+  opacity: 0.4;
+}
+
+.checked {
+  background: var(--color-gold);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowTitle {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.overdue {
+  color: var(--color-gold);
+}
+
+.points {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--color-text-soft);
+}
+
+.marker {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 14px 44px;
+}
+
+/* ---- Buttons and form fields ---- */
+
+.button {
+  padding: 9px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-chip);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.primary {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-bg);
+}
+
+.danger {
+  color: #e8a598;
+}
+
+.addButton {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  padding: 14px 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.6);
+}
+
+.error {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-left: 2px solid #e8a598;
+  color: #e8a598;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 16px or more stops iOS zooming in on focus. */
+.input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  background: var(--color-chip);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 17px;
+  color-scheme: dark;
+}
+
+.input:focus {
+  outline: 1px solid var(--color-gold);
+}
+
+.fieldRow {
+  display: flex;
+  gap: 12px;
+}
+
+.fieldRow > * {
+  flex: 1;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  composes: button;
+}
+
+.chosen {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+
+.formButtons {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- Login ---- */
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.person {
+  composes: button;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+}
+
+.pin {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 28px;
+  letter-spacing: 0.5em;
+}
