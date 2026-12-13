@@ -10,7 +10,7 @@ Key decisions in this plan:
 
 - **One backend, not two.** Todos, points and the dashboard live in one Rust service. It is small enough that a separate API adds work with no benefit on a Pi.
 - **Web UI, not native.** A browser costs about 300 to 500 MB of RAM, but it lets the phone and the mirror share one UI. Rust keeps the backend at roughly 10 to 30 MB.
-- **Calendar through an ICS feed first.** TimeTree no longer has an official public API, so the MVP reads any calendar that publishes an ICS link. TimeTree comes later through a workaround or a calendar switch.
+- **Calendar in Google Calendar, read as ICS.** The household calendar moves from TimeTree to Google Calendar. The server reads three calendars (Sean, Partner, Shared) through their secret iCal links, and the calendar an event is on says whose it is.
 - **The LLM waits.** On 4 GB only a 1B-class model fits next to the browser, and it is slow. Plan it for phase 3 with a small model or a cloud fallback.
 
 ## Design basis
@@ -36,8 +36,7 @@ Every feature from Sean's notes, grouped by area, with the phase it lands in.
 | Display | Auto-rotate between pages on a timer, with a pause | MVP |
 | Display | Clock, date and weather with 5-day forecast | MVP |
 | Display | Screen sleep at night or when nobody is around | Phase 2 |
-| Calendar | Read a shared calendar and tag events by person | MVP (ICS feed) |
-| Calendar | Sync with TimeTree | Phase 2 |
+| Calendar | Read the Sean, Partner and Shared Google calendars and tag events by person | MVP (ICS feed) |
 | Todos | Create a todo with title, owner (Sean, partner or shared), due date and points | MVP |
 | Todos | Daily, weekly and upcoming views | MVP |
 | Todos | Complete a todo: record who did it and when, and award the points | MVP |
@@ -171,19 +170,16 @@ Example: Sean checks off "Take out trash" on the phone → `POST /api/todos/12/c
 - **Tailscale** puts both phones and the Pi on a private network that works anywhere, with no router ports opened.
 - **HTTPS:** a full installable app (PWA, with offline support) needs HTTPS, which plain `http://` on your Wi-Fi does not give. Tailscale can issue a real HTTPS certificate for the Pi, which solves both problems at once. Until then, "Add to Home Screen" still works as a shortcut.
 
-## TimeTree integration
+## Calendar
 
-TimeTree has no official public API today. Its developer API was closed and its official SDK on npm is marked ["Package no longer supported"](https://www.npmjs.com/package/@timetreeapp/web-api). The closure date, late 2023, is from memory and not confirmed. TimeTree also does not offer an ICS subscription link for shared calendars, as far as I could find.
+The calendar lives in Google Calendar; existing TimeTree events are moved over once, by hand. TimeTree is out of the plan: it has no official API, and every workaround relies on reverse-engineered endpoints that can break without notice. Google also has an official API, which a phase 3 assistant could use to add events.
 
-Options, best first:
-
-| Option | How it works | Pros | Cons |
-| --- | --- | --- | --- |
-| A. Generic ICS feed in the MVP | The server reads any calendar URL that publishes ICS (Google, iCloud, Outlook) | Works now, no fragile code, easy to swap later | Not TimeTree |
-| B. Unofficial TimeTree export | A scheduled job uses the community [TimeTree Exporter](https://gh.r-mj.com/eoleedi/TimeTree-Exporter), which logs in with your TimeTree email and password and writes an ICS file the server reads | Keeps TimeTree as your calendar | Uses reverse-engineered APIs that can break without notice; your password sits on the Pi; read-only; heavy polling risks being blocked |
-| C. Move the shared calendar to Google or iCloud | Both of you subscribe on your phones; the mirror reads its ICS link or API | Reliable, official, two-way possible later | Means leaving TimeTree |
-
-Recommendation: build A for the MVP, then try B in phase 2 with a slow refresh (every 15 to 30 minutes). If B keeps breaking, switch to C. Events get assigned to a person by which calendar they come from, or by a tag in the title, such as "[S]" or "[P]" (to decide).
+- **Three calendars, two Google accounts.** Sean's and Partner's own calendars, shared with each other, plus a Shared (household) calendar that lives in one account and is shared with the other.
+- **Event to person:** the calendar an event is on decides whose it is: Sean, Partner or Shared. No title tags.
+- **How the mirror reads them:** each calendar's "Secret address in iCal format" goes in `backend/.env`, labeled with its person. A background job fetches and parses them every 15 to 30 minutes, with no OAuth or Google API. The secret links are passwords: keep them out of git and logs, and reset one in Google Calendar's settings if it leaks.
+- **Duplicates:** an event one person invites the other to shows up on both personal calendars. Joint plans go on Shared; the server can also merge events with the same UID and tag them Shared.
+- **Privacy:** everything on a personal calendar can show on the mirror. Check during 1.6 whether events marked Private in Google still show their details in the secret iCal feed.
+- **Swappable source:** reading sits behind a `CalendarSource` trait, so the ICS reader can later be swapped for the Google Calendar API if the assistant needs to write events.
 
 ## Local LLM on 4 GB
 
@@ -287,7 +283,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 4. Todos: planning, database and phone UI
 5. Points ledger, balances and the Todos page
 6. Rewards: create, redeem, mark used
-7. Calendar: try TimeTree first, behind a swappable calendar source, with ICS as the fallback
+7. Calendar: read the three Google calendars through their secret iCal links, behind a swappable calendar source
 8. Sean and Partner pages
 9. Live updates and phone remote
 10. Polish: backups, auto-restart, CI
@@ -296,7 +292,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 
 | Phase | Adds |
 | --- | --- |
-| Phase 2 | TimeTree via the unofficial exporter (or a calendar switch), screen on/off from the phone and on a schedule, installable phone app (PWA), Tailscale for away-from-home access |
+| Phase 2 | Screen on/off from the phone and on a schedule, installable phone app (PWA), Tailscale for away-from-home access |
 | Phase 3 | Voice: wake word, speech-to-text, local 1B LLM for commands, text-to-speech; streaks, badges, weekly winner |
 | Maybe | Motion sensor to wake the screen, 27" or landscape layouts, more household members |
 
@@ -306,8 +302,8 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 
 - [ ] Is the 32" monitor 4K (2160 × 3840), as the layout assumes?
 - [ ] What is your partner's name, and what marker or color should each of you have?
-- [ ] Would you keep TimeTree with an unofficial workaround, or move the shared calendar to Google or iCloud?
-- [ ] How should an event be assigned to a person: separate calendars, or a tag in the title?
+- [x] Would you keep TimeTree with an unofficial workaround, or move the shared calendar to Google or iCloud? **Move to Google Calendar; TimeTree is dropped.**
+- [x] How should an event be assigned to a person: separate calendars, or a tag in the title? **Separate calendars: Sean, Partner and Shared.**
 - [x] If a shared todo is done by both of you together, do you split the points? **Yes, evenly; the completer gets the odd point.**
 - [x] Can anyone create rewards for anyone, or only for themselves? Does a reward need the other person's OK to redeem? **Either person creates rewards for both; no approval needed.**
 - [x] Do points ever expire or reset (weekly winner vs lifetime balance)? **No; the balance builds up forever.**
@@ -319,12 +315,9 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 - Page rotation of 20 seconds is a placeholder. (The default todo value is settled at 5 points.)
 - Memory figures for Chromium, the OS, and speech tools are estimates, not measured on your Pi.
 - Open-Meteo as the weather source and the screen power command are untested guesses.
-- The TimeTree API closure date is from memory; the closure itself is backed by the deprecated SDK notice.
 
 ## Sources
 
-- [TimeTree official SDK on npm, marked no longer supported](https://www.npmjs.com/package/@timetreeapp/web-api)
-- [TimeTree Exporter (unofficial)](https://gh.r-mj.com/eoleedi/TimeTree-Exporter)
 - [Gemma 3 on a Raspberry Pi 5 benchmark](https://dev.to/kunal_d6a8fea2309e1571ee7/gemma-3-on-a-raspberry-pi-5-i-benchmarked-googles-open-model-on-a-80-computer-2026-3c0e)
 - [Smart Mirror Designs canvas](https://claude.ai/artifact/WTcmMEquvaidgeW8ZGpU31#artboard-Editorial-Shared)
 

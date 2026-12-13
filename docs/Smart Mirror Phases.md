@@ -15,7 +15,7 @@ Current focus: **1.5 Rewards** (built and checked in a browser; waiting for a tr
 | 1.3 | Todos: planning, database and UI | Done | You can add, complete and uncheck todos from a phone |
 | 1.4 | Points | In progress | Completing a todo adds points; Todos page shows each person's balance |
 | 1.5 | Rewards | In progress | Create, redeem and use a reward; points deduct |
-| 1.6 | Calendar (TimeTree or ICS) | Not started | Today's events show in the schedule, tagged by person |
+| 1.6 | Calendar (Google, read as ICS) | Not started | Today's events show in the schedule, tagged by person |
 | 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
 | 1.8 | Live sync and remote | Not started | A phone change shows on the mirror in under a second; phone can switch pages |
 | 1.9 | MVP polish and backups | Not started | Nightly backup runs; you both use it for a full week |
@@ -96,13 +96,14 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Use a voucher; undo an unused one to get the points back
 - [ ] Phone: Rewards tab with your balance, a Redeem button (asks first), vouchers with Use it and Undo *(built in `frontend/src/phone/`; tick after trying it on a phone)*
 
-### 1.6 Calendar (TimeTree or ICS)
+### 1.6 Calendar (Google, read as ICS)
 
-- [ ] TimeTree spike: try the unofficial TimeTree Exporter on your real calendar; if it works reliably, use its ICS output as the source
-- [ ] Put the calendar behind one `CalendarSource` trait so TimeTree, Google or any ICS feed can be swapped later
-- [ ] Pick a calendar with an ICS link for now (Google or iCloud) while the TimeTree decision is open
-- [ ] Background job fetches and parses the ICS every 15 to 30 minutes
-- [ ] Decide how events map to a person (separate calendars or a title tag)
+- [ ] Move existing TimeTree events into Google Calendar (by hand, once)
+- [ ] Set up the Sean, Partner and Shared calendars, shared with each other; copy each one's secret iCal link into `backend/.env`
+- [ ] Put the calendar behind one `CalendarSource` trait, so the ICS reader can be swapped for the Google Calendar API later
+- [ ] Background job fetches and parses the three feeds every 15 to 30 minutes; keeps the last good copy when a fetch fails
+- [ ] Each event is tagged by the calendar it comes from (Sean, Partner or Shared); the same UID on both personal calendars becomes one Shared event
+- [ ] Check whether events marked Private in Google show their details in the secret feed
 - [ ] `GET /api/events?from=&to=` returns events tagged with person
 - [ ] Events listed in the Today schedule and Week ahead strip, with a marker per person
 
@@ -140,8 +141,6 @@ Notes:
 
 ## Phase 2: Calendar, routines and control
 
-- [ ] Decide TimeTree vs moving the shared calendar (research first)
-- [ ] If TimeTree: scheduled export job writing ICS, with a slow refresh and failure alerts
 - [x] ~~Repeating todos~~ *(moved into 1.3)*
 - [ ] Screen on and off from the phone, plus a night schedule
 - [ ] Tailscale on the Pi and both phones; HTTPS through Tailscale
@@ -183,6 +182,7 @@ Notes:
 | Dec 7, 2026 | One server for dashboard, todos and points | Simpler on a Pi; no benefit from a separate API |
 | Dec 7, 2026 | Editorial top, Halo bottom design, portrait 32" | Picked from the design canvas |
 | Dec 7, 2026 | Calendar through an ICS feed first; TimeTree decided later | TimeTree has no official public API |
+| Dec 13, 2026 | The calendar moves from TimeTree to Google Calendar; TimeTree is dropped from the plan. Three calendars (Sean, Partner, Shared), read through their secret iCal links; the calendar decides whose an event is | TimeTree has no official API and every workaround can break without notice; Google is official and has an API a phase 3 assistant can use |
 | Dec 8, 2026 | Weather location and unit (°F default) live in `backend/.env`, not in code | The location is private; `.env` is gitignored |
 | Dec 8, 2026 | Fonts are self-hosted from npm (`@fontsource-variable`), not loaded from Google Fonts | The mirror should not depend on an outside font server |
 | Dec 12, 2026 | New todos default to 5 points (1 to 1,000 allowed) | Smaller numbers; rewards feel earned |

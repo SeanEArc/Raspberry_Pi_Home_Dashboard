@@ -50,7 +50,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 
 **Live sync:** after each write, the server sends a data-free event (`todos_changed`, `points_changed`, `rewards_changed`, `remote`) over a Tokio broadcast channel to every `/ws` client. Clients invalidate the matching TanStack Query cache and refetch, so REST stays the only source of truth. Clients reconnect and refetch everything after a drop. The mirror's state (page, paused or rotating, screen power) is held in server memory and changed with `POST /api/remote` (`goto`, `next`, `pause`, `resume`).
 
-**Calendar:** sits behind a `CalendarSource` trait. The MVP reads an ICS feed. TimeTree has no official API, so it may come later through the unofficial exporter or a calendar switch. How events are assigned to a person is still undecided (separate calendars or a title tag).
+**Calendar:** Google Calendar, behind a `CalendarSource` trait. The server reads three calendars (Sean, Partner, Shared) through their secret iCal links, which live in `backend/.env` and must stay out of git and logs. The calendar an event comes from decides whose it is. TimeTree is dropped (Dec 13, 2026).
 
 **Mirror design:** a pure black background. Laid out on a 1440 × 2560 grid scaled 1.5× to 2160 × 3840. The middle stays empty so the glass shows your reflection.
 - The fixed Editorial top has a gold small-caps weekday, a large serif date, the time in italics, a gold rule, current weather, and a 5-day forecast.
