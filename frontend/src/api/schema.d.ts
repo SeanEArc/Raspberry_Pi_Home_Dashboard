@@ -332,7 +332,7 @@ export interface components {
              * @description Every point earned, minus unchecks and (from milestone 1.5) rewards.
              */
             balance: number;
-            /** @description Marker color as a CSS hex value, such as `#8fb8de`. */
+            /** @description Marker color as a CSS hex value, such as `#7e57c2`. */
             color: string;
             name: string;
             /** Format: int64 */
@@ -532,7 +532,7 @@ export interface components {
         Unit: "day" | "week";
         /** @description A person, as the API shows them. The PIN is never included. */
         User: {
-            /** @description Marker color as a CSS hex value, such as `#8fb8de`. */
+            /** @description Marker color as a CSS hex value, such as `#7e57c2`. */
             color: string;
             /** Format: int64 */
             id: number;

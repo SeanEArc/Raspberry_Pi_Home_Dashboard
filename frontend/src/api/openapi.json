@@ -820,7 +820,7 @@
           },
           "color": {
             "type": "string",
-            "description": "Marker color as a CSS hex value, such as `#8fb8de`."
+            "description": "Marker color as a CSS hex value, such as `#7e57c2`."
           },
           "name": {
             "type": "string"
@@ -1329,7 +1329,7 @@
         "properties": {
           "color": {
             "type": "string",
-            "description": "Marker color as a CSS hex value, such as `#8fb8de`."
+            "description": "Marker color as a CSS hex value, such as `#7e57c2`."
           },
           "id": {
             "type": "integer",

@@ -16,7 +16,7 @@ use crate::{error::AppError, state::AppState};
 pub struct User {
     pub id: i64,
     pub name: String,
-    /// Marker color as a CSS hex value, such as `#8fb8de`.
+    /// Marker color as a CSS hex value, such as `#7e57c2`.
     pub color: String,
 }
 

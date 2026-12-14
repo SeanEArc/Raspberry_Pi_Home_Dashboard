@@ -13,7 +13,7 @@ use crate::{error::AppError, state::AppState};
 pub struct Balance {
     pub user_id: i64,
     pub name: String,
-    /// Marker color as a CSS hex value, such as `#8fb8de`.
+    /// Marker color as a CSS hex value, such as `#7e57c2`.
     pub color: String,
     /// Every point earned, minus unchecks and (from milestone 1.5) rewards.
     pub balance: i64,

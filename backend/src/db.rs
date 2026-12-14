@@ -27,7 +27,7 @@ pub async fn connect(path: &Path) -> Result<SqlitePool, sqlx::Error> {
 
 /// Marker colors for the two people, in seed order. Editable later from the
 /// settings page (phase 2).
-const USER_COLORS: [&str; 2] = ["#8fb8de", "#c9a7e0"];
+const USER_COLORS: [&str; 2] = ["#7e57c2", "#aab2bd"];
 
 /// Fills an empty `users` table on first start. Does nothing once users exist,
 /// so changing the names or PINs in `.env` later has no effect.
