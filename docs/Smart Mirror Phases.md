@@ -221,7 +221,9 @@ Notes:
 | Dec 13, 2026 | `GET /api/events` needs no login, like `GET /api/todos` | The mirror has no login and only reads; the app is LAN-only |
 | Dec 13, 2026 | An event on both personal calendars (same UID and start) shows once, as Shared | An invite from one person to the other is a joint plan |
 | Dec 13, 2026 | Coming up lists events later this month, beside the todo lists | Birthdays and trips a few weeks out should be visible |
+| Dec 13, 2026 | Coming up's "Due later this month" became "Done today or early": today's completions, plus this week's that came before their due date | Shows progress on the mirror; uses the done list `/api/todos` already returns, so no API change |
 | Dec 13, 2026 | Events marked Private in Google are shown as-is: the owner's secret link includes their details (checked with a test event) | Everything on a personal calendar is meant for the mirror (PLAN.md) |
 | Dec 13, 2026 | The server fetches calendars every 45 minutes and weather every 35 (was 15 for both); restarting the server fetches right away | Calendar and weather change slowly; fewer outside requests |
 | Dec 13, 2026 | Week ahead shows only the 7-day calendar strip (up to 6 events a day); due todos stay on Today and Coming up | A calendar-only view; the strip has room for more events |
+| Dec 13, 2026 | Week ahead becomes the "8-day lookout": 8 days in two rows of four, up to 4 events a day, each with its start time (none for all-day events); Coming up starts after day 8 | Wider columns leave room for times and longer titles |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

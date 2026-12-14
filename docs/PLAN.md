@@ -21,7 +21,7 @@ What carries over from it:
 
 - **Screen:** vertical 32" monitor at 2160 × 3840 (4K), laid out on a 1440 × 2560 grid scaled 1.5×. Pure black background so the glass stays reflective; the middle stays empty for your reflection.
 - **Top (Editorial):** centered weekday in small gold caps, a large serif date, the time in italics, a short gold rule, current weather in one line, and a 5-day forecast strip.
-- **Bottom (Halo):** a panel that rotates every 10 seconds through Today (schedule and to do side by side), Week ahead (7-day strip plus what's due), and Coming up (due this week and later this month). Dots let you jump between them.
+- **Bottom (Halo):** a panel that rotates every 10 seconds through Today (schedule and to do side by side), Week ahead (7-day strip plus what's due), and Coming up (events later this month, due this week, and done today or early). Dots let you jump between them.
 - **Look:** Fraunces serif for dates and text, Inter for small all-caps labels, warm off-white text, gold accent (#e9cba7).
 
 For two people, events and todos get a per-person marker: one for Sean, one for the partner, both for shared items. The four pages below keep the Editorial top fixed and change only the bottom panel, so the mirror feels like one screen that changes focus.

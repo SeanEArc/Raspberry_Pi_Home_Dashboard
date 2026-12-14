@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 import type { CalendarEvent } from '../api/events'
 import type { Balance, People } from '../api/points'
-import type { Todo } from '../api/todos'
-import { dueLabel, eventTimeLabel, shortDate } from '../shared/dates'
+import type { CompletedTodo, Todo } from '../api/todos'
+import { dueLabel, eventTimeLabel, shortDate, toIso } from '../shared/dates'
 import halo from './HaloPanel.module.css'
 import styles from './TodoRows.module.css'
 
@@ -67,6 +67,42 @@ export function OpenTodos({
           <span className={styles.meta}>{dueLabel(todo.due_date, today)}</span>
         </li>
       )}
+    />
+  )
+}
+
+/** Completed todos: the completer's marker, title, and "Done today" or, when
+ *  finished before the due date, "Early · Fri 19". */
+export function DoneTodos({
+  entries,
+  empty,
+  people,
+  today,
+  max,
+}: {
+  entries: CompletedTodo[]
+  empty: string
+  people: People
+  today: string
+  max?: number
+}) {
+  return (
+    <Rows
+      items={entries}
+      empty={empty}
+      max={max}
+      render={(entry) => {
+        const doneOn = toIso(new Date(entry.completed_at))
+        const when =
+          doneOn < entry.for_date ? `Early · ${shortDate(entry.for_date, today)}` : 'Done today'
+        return (
+          <li key={entry.completion_id} className={styles.row}>
+            <Marker person={people.get(entry.completed_by)} />
+            <span className={styles.title}>{entry.title}</span>
+            <span className={styles.meta}>{when}</span>
+          </li>
+        )
+      }}
     />
   )
 }
