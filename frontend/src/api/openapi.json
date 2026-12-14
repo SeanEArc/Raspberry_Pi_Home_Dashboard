@@ -9,6 +9,61 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Calendar events touching any day from `from` to `to`, from the server's\ncache (refreshed every 15 minutes). The cache holds yesterday through about\nsix weeks ahead. Sorted by start.",
+        "operationId": "list_events",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "path",
+            "description": "First day, `YYYY-MM-DD`.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "path",
+            "description": "Last day (inclusive), `YYYY-MM-DD`. At most 62 days after `from`.",
+            "required": true,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid dates"
+          },
+          "503": {
+            "description": "No events yet: the first fetch has not finished, or no calendar is set"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -972,6 +1027,45 @@
           "low": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "description": "What `GET /api/events` returns: one occurrence of an event.",
+        "required": [
+          "id",
+          "title",
+          "start",
+          "end",
+          "all_day"
+        ],
+        "properties": {
+          "all_day": {
+            "type": "boolean"
+          },
+          "end": {
+            "type": "string",
+            "description": "Local end, in the same form as `start`. Exclusive: an all-day event on\nDec 14 ends `2026-12-15`."
+          },
+          "id": {
+            "type": "string",
+            "description": "Unique per occurrence, for list keys."
+          },
+          "owner_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Whose event it is, from the calendar it is on. `null` means shared."
+          },
+          "start": {
+            "type": "string",
+            "description": "Local start: `YYYY-MM-DDTHH:MM`, or `YYYY-MM-DD` for all-day events."
+          },
+          "title": {
+            "type": "string"
           }
         }
       },

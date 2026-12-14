@@ -66,3 +66,42 @@ export function repeatLabel(repeat: Repeat): string {
 export function weekdayLabel(day: Weekday): string {
   return capitalize(day)
 }
+
+// Calendar events: `start`/`end` are local `YYYY-MM-DDTHH:MM`, or `YYYY-MM-DD`
+// for all-day events, and `end` is exclusive.
+
+interface EventTimes {
+  start: string
+  end: string
+  all_day: boolean
+}
+
+/** The last day an event touches. Matches the server's `Event::last_day`. */
+export function eventLastDay(event: EventTimes): string {
+  const startDay = event.start.slice(0, 10)
+  const endDay = event.end.slice(0, 10)
+  const touchesEndDay = !event.all_day && !event.end.endsWith('T00:00')
+  return touchesEndDay || endDay === startDay ? endDay : addDays(endDay, -1)
+}
+
+/** Whether an event touches the day `iso`. */
+export function eventOnDay(event: EventTimes, iso: string): boolean {
+  return event.start.slice(0, 10) <= iso && eventLastDay(event) >= iso
+}
+
+/** "9:30 am", "3 pm". */
+function clockLabel(time: string): string {
+  const [h, m] = time.split(':').map(Number)
+  const hour = h % 12 === 0 ? 12 : h % 12
+  return `${hour}${m === 0 ? '' : `:${String(m).padStart(2, '0')}`} ${h < 12 ? 'am' : 'pm'}`
+}
+
+/** When an event is, seen from the day `iso`: "All day", "9:30 am", or
+ *  "Until 11 am" for one that began on an earlier day. */
+export function eventTimeLabel(event: EventTimes, iso: string): string {
+  if (event.all_day) return 'All day'
+  if (event.start.slice(0, 10) < iso) {
+    return event.end.slice(0, 10) === iso ? `Until ${clockLabel(event.end.slice(11))}` : 'All day'
+  }
+  return clockLabel(event.start.slice(11))
+}

@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/api/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar events touching any day from `from` to `to`, from the server's
+         *     cache (refreshed every 15 minutes). The cache holds yesterday through about
+         *     six weeks ahead. Sorted by start.
+         */
+        get: operations["list_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -397,6 +418,25 @@ export interface components {
             /** Format: double */
             low: number;
         };
+        /** @description What `GET /api/events` returns: one occurrence of an event. */
+        Event: {
+            all_day: boolean;
+            /**
+             * @description Local end, in the same form as `start`. Exclusive: an all-day event on
+             *     Dec 14 ends `2026-12-15`.
+             */
+            end: string;
+            /** @description Unique per occurrence, for list keys. */
+            id: string;
+            /**
+             * Format: int64
+             * @description Whose event it is, from the calendar it is on. `null` means shared.
+             */
+            owner_id?: number | null;
+            /** @description Local start: `YYYY-MM-DDTHH:MM`, or `YYYY-MM-DD` for all-day events. */
+            start: string;
+            title: string;
+        };
         Health: {
             status: string;
         };
@@ -582,6 +622,44 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description First day, `YYYY-MM-DD`. */
+                from: string | null;
+                /** @description Last day (inclusive), `YYYY-MM-DD`. At most 62 days after `from`. */
+                to: string | null;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+            /** @description Missing or invalid dates */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No events yet: the first fetch has not finished, or no calendar is set */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;

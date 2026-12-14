@@ -1,20 +1,27 @@
 import { type ReactNode, useEffect, useState } from 'react'
 
+import { type CalendarEvent, useEvents } from '../api/events'
 import { type People, usePeople } from '../api/points'
 import { type Todo, useTodos } from '../api/todos'
-import { addDays, toIso, todayIso } from '../shared/dates'
+import { addDays, eventOnDay, toIso, todayIso } from '../shared/dates'
 import { useNow } from '../shared/useNow'
 import styles from './HaloPanel.module.css'
-import { OpenTodos } from './TodoRows'
+import { EventRows, Marker, OpenTodos } from './TodoRows'
 
 const VIEWS = ['Today', 'Week ahead', 'Coming up'] as const
 const ROTATE_MS = 10_000
 
+/** Event chips per day in the Week ahead strip; the rest are counted. */
+const MAX_CHIPS = 3
+/** Todo rows in lists that share the panel with event chips or another list,
+ *  so the 790 px panel does not overflow. */
+const SHORT_LIST_ROWS = 3
+
 /**
  * The bottom panel. Rotates through Today, Week ahead and Coming up every 10 s;
  * the dots show which view is up. Todos come from `/api/todos` (weeks run
- * Sunday to Saturday); events arrive in milestone 1.6, so the schedule is
- * still empty. The Todos page is TodosPanel.
+ * Sunday to Saturday) and events from `/api/events`, today through the end of
+ * the month (at least a week). The Todos page is TodosPanel.
  */
 export default function HaloPanel() {
   const [index, setIndex] = useState(0)
@@ -22,6 +29,9 @@ export default function HaloPanel() {
   const people = usePeople()
   const today = todayIso()
   const upcoming = lists?.upcoming ?? []
+  const weekEnd = addDays(today, 6)
+  const monthEnd = endOfMonth(today)
+  const events = useEvents(today, monthEnd > weekEnd ? monthEnd : weekEnd).data ?? []
   const todos: TodoData = {
     today: lists?.today ?? [],
     week: lists?.week ?? [],
@@ -35,6 +45,7 @@ export default function HaloPanel() {
     ),
     people,
     todayDate: today,
+    events,
   }
 
   // Restart the timer whenever the view changes, so a manual jump gets a full 10 s.
@@ -80,6 +91,8 @@ interface TodoData {
   people: People
   /** Today as `YYYY-MM-DD`, for the due labels. */
   todayDate: string
+  /** Calendar events from today through the end of the month (at least a week). */
+  events: CalendarEvent[]
 }
 
 /** The last day of the month `iso` is in, as `YYYY-MM-DD`. */
@@ -92,7 +105,12 @@ function TodayView({ todos }: { todos: TodoData }) {
   return (
     <div className={styles.columns}>
       <ListSection label="Schedule">
-        <p className={styles.empty}>No events today</p>
+        <EventRows
+          events={todos.events.filter((event) => eventOnDay(event, todos.todayDate))}
+          empty="No events today"
+          people={todos.people}
+          day={todos.todayDate}
+        />
       </ListSection>
       <ListSection label="To do">
         <TodoList todos={todos} items={todos.today} empty="Nothing to do" />
@@ -106,10 +124,12 @@ function WeekAheadView({ todos }: { todos: TodoData }) {
   const now = useNow(60_000)
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
+    const iso = toIso(d)
     return {
-      key: d.toDateString(),
+      iso,
       name: d.toLocaleDateString('en-US', { weekday: 'short' }),
       date: d.getDate(),
+      events: todos.events.filter((event) => eventOnDay(event, iso)),
     }
   })
 
@@ -117,35 +137,92 @@ function WeekAheadView({ todos }: { todos: TodoData }) {
     <>
       <ol className={styles.week}>
         {days.map((day, i) => (
-          <li key={day.key} className={i === 0 ? `${styles.weekDay} ${styles.today}` : styles.weekDay}>
-            <span className={styles.weekName}>{day.name}</span>
-            <span className={styles.weekDate}>{day.date}</span>
+          <li key={day.iso} className={styles.weekColumn}>
+            <div className={i === 0 ? `${styles.weekDay} ${styles.today}` : styles.weekDay}>
+              <span className={styles.weekName}>{day.name}</span>
+              <span className={styles.weekDate}>{day.date}</span>
+            </div>
+            <ul className={styles.chips}>
+              {day.events.slice(0, MAX_CHIPS).map((event) => (
+                <li key={event.id} className={styles.chip}>
+                  <Marker
+                    person={event.owner_id == null ? undefined : todos.people.get(event.owner_id)}
+                  />
+                  <span className={styles.chipTitle}>{event.title}</span>
+                </li>
+              ))}
+              {day.events.length > MAX_CHIPS && (
+                <li className={styles.chipMore}>+{day.events.length - MAX_CHIPS} more</li>
+              )}
+            </ul>
           </li>
         ))}
       </ol>
       <div className={styles.divider} />
       <ListSection label="Due in the next 7 days">
-        <TodoList todos={todos} items={todos.nextSevenDays} empty="Nothing due" />
+        <TodoList
+          todos={todos}
+          items={todos.nextSevenDays}
+          empty="Nothing due"
+          max={SHORT_LIST_ROWS}
+        />
       </ListSection>
     </>
   )
 }
 
+
 function ComingUpView({ todos }: { todos: TodoData }) {
+  // After the 7 days the Week ahead strip covers.
+  const weekEnd = addDays(todos.todayDate, 6)
+  const laterEvents = todos.events.filter((event) => event.start.slice(0, 10) > weekEnd)
   return (
     <div className={styles.columns}>
-      <ListSection label="Due this week">
-        <TodoList todos={todos} items={[...todos.today, ...todos.week]} empty="Nothing due" />
+      <ListSection label="Events later this month">
+        <EventRows
+          events={laterEvents}
+          empty="Nothing planned"
+          people={todos.people}
+          day={todos.todayDate}
+          withDate
+        />
       </ListSection>
-      <ListSection label="Later this month">
-        <TodoList todos={todos} items={todos.laterThisMonth} empty="Nothing planned" />
-      </ListSection>
+      <div className={styles.stack}>
+        <ListSection label="Due this week">
+          <TodoList
+            todos={todos}
+            items={[...todos.today, ...todos.week]}
+            empty="Nothing due"
+            max={SHORT_LIST_ROWS}
+          />
+        </ListSection>
+        <ListSection label="Due later this month">
+          <TodoList
+            todos={todos}
+            items={todos.laterThisMonth}
+            empty="Nothing due"
+            max={SHORT_LIST_ROWS}
+          />
+        </ListSection>
+      </div>
     </div>
   )
 }
 
-function TodoList({ todos, items, empty }: { todos: TodoData; items: Todo[]; empty: string }) {
-  return <OpenTodos todos={items} empty={empty} people={todos.people} today={todos.todayDate} />
+function TodoList({
+  todos,
+  items,
+  empty,
+  max,
+}: {
+  todos: TodoData
+  items: Todo[]
+  empty: string
+  max?: number
+}) {
+  return (
+    <OpenTodos todos={items} empty={empty} people={todos.people} today={todos.todayDate} max={max} />
+  )
 }
 
 function ListSection({ label, children }: { label: string; children: ReactNode }) {

@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.5 Rewards** (built and checked in a browser; waiting for a try on a real phone). 1.4 Points is built; only a look at the Todos page on the real mirror screen is left. The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.6 Calendar** (built and tested with sample feeds; waiting for the three Google calendars and their secret links in `backend/.env`). 1.5 Rewards is built and checked in a browser; it waits for a try on a real phone. 1.4 Points is built; only a look at the Todos page on the real mirror screen is left. The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Current focus: **1.5 Rewards** (built and checked in a browser; waiting for a tr
 | 1.3 | Todos: planning, database and UI | Done | You can add, complete and uncheck todos from a phone |
 | 1.4 | Points | In progress | Completing a todo adds points; Todos page shows each person's balance |
 | 1.5 | Rewards | In progress | Create, redeem and use a reward; points deduct |
-| 1.6 | Calendar (Google, read as ICS) | Not started | Today's events show in the schedule, tagged by person |
+| 1.6 | Calendar (Google, read as ICS) | In progress | Today's events show in the schedule, tagged by person |
 | 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
 | 1.8 | Live sync and remote | Not started | A phone change shows on the mirror in under a second; phone can switch pages |
 | 1.9 | MVP polish and backups | Not started | Nightly backup runs; you both use it for a full week |
@@ -100,12 +100,20 @@ The MVP is done when you both use the mirror and your phones for todos and point
 
 - [ ] Move existing TimeTree events into Google Calendar (by hand, once)
 - [ ] Set up the Sean, Partner and Shared calendars, shared with each other; copy each one's secret iCal link into `backend/.env`
-- [ ] Put the calendar behind one `CalendarSource` trait, so the ICS reader can be swapped for the Google Calendar API later
-- [ ] Background job fetches and parses the three feeds every 15 to 30 minutes; keeps the last good copy when a fetch fails
-- [ ] Each event is tagged by the calendar it comes from (Sean, Partner or Shared); the same UID on both personal calendars becomes one Shared event
+- [x] Put the calendar behind one `CalendarSource` trait, so the ICS reader can be swapped for the Google Calendar API later
+- [x] Background job fetches and parses the three feeds every 15 to 30 minutes; keeps the last good copy when a fetch fails
+- [x] Each event is tagged by the calendar it comes from (Sean, Partner or Shared); the same UID on both personal calendars becomes one Shared event
 - [ ] Check whether events marked Private in Google show their details in the secret feed
-- [ ] `GET /api/events?from=&to=` returns events tagged with person
-- [ ] Events listed in the Today schedule and Week ahead strip, with a marker per person
+- [x] `GET /api/events?from=&to=` returns events tagged with person
+- [x] Events listed in the Today schedule and Week ahead strip, with a marker per person
+- [x] Coming up lists events later this month
+- [ ] Check the mirror with real feeds: a repeating event, an all-day event, a moved and a deleted single occurrence; confirm the server log never shows a link
+
+Notes:
+
+- Links go in `backend/.env` as `CALENDAR_USER1_ICS`, `CALENDAR_USER2_ICS` and `CALENDAR_SHARED_ICS` (see `.env.example`). USER1 is the first user by id, USER2 the second. Restart the server after changing them.
+- The server keeps yesterday through about six weeks ahead, refreshed every 15 minutes. `GET /api/events` answers 503 until the first fetch, and the mirror shows that as no events.
+- Times are shown in the server's time zone, so the Pi's time zone must be set (as for todos).
 
 ### 1.7 Personal pages
 
@@ -208,4 +216,9 @@ Notes:
 | Dec 12, 2026 | Rewards are turned off, never deleted; costs are 1 to 100,000 points; a voucher keeps the cost it was redeemed at | Old vouchers keep pointing at their reward; editing a cost doesn't change what was paid |
 | Dec 12, 2026 | Either person can mark any voucher used, or undo an unused one; undoing marks it undone and adds a matching positive ledger row | Whoever hands over the reward can tap it; undo works like unchecking a todo, so nothing is deleted |
 | Dec 12, 2026 | The phone asks before redeeming or undoing | Both move points, so a mis-tap shouldn't |
+| Dec 13, 2026 | Repeating calendar events are expanded on the server with `icalendar`'s `recurrence` feature (brings `rrule` and `chrono-tz`); moved and cancelled single occurrences are applied | Repeats are most of a weekly calendar; about 1 MB of time zone data in the binary, negligible RAM |
+| Dec 13, 2026 | `GET /api/events` needs no login, like `GET /api/todos` | The mirror has no login and only reads; the app is LAN-only |
+| Dec 13, 2026 | An event on both personal calendars (same UID and start) shows once, as Shared | An invite from one person to the other is a joint plan |
+| Dec 13, 2026 | Coming up lists events later this month, beside the todo lists | Birthdays and trips a few weeks out should be visible |
+| Dec 13, 2026 | Events marked Private in Google are shown as-is; the owner's secret link most likely includes their details (Google doesn't document it). To be confirmed with a test event | Everything on a personal calendar is meant for the mirror (PLAN.md) |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

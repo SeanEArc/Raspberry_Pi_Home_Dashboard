@@ -16,11 +16,29 @@ pub struct Config {
     /// The two people, used only to fill an empty `users` table on first start.
     /// `None` when the PINs are not set.
     pub seed_users: Option<[SeedUser; 2]>,
+    /// The calendars' secret iCal links that are set. Empty means the calendar
+    /// job stays off.
+    pub calendars: Vec<CalendarLink>,
 }
 
 pub struct SeedUser {
     pub name: String,
     pub pin: String,
+}
+
+/// Whose calendar a secret iCal link is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CalendarOwner {
+    User1,
+    User2,
+    Shared,
+}
+
+/// A calendar's secret iCal link. The URL is a password: no `Debug`, and it is
+/// never put in an error message or log.
+pub struct CalendarLink {
+    pub owner: CalendarOwner,
+    pub url: String,
 }
 
 pub struct WeatherConfig {
@@ -53,6 +71,7 @@ impl Config {
             static_dir: var_or("STATIC_DIR", "../frontend/dist").into(),
             weather: weather_from_env()?,
             seed_users: seed_users_from_env()?,
+            calendars: calendars_from_env()?,
         })
     }
 }
@@ -113,6 +132,26 @@ fn seed_users_from_env() -> Result<Option<[SeedUser; 2]>, String> {
         (None, None) => Ok(None),
         _ => Err("set both USER1_PIN and USER2_PIN, or neither".into()),
     }
+}
+
+fn calendars_from_env() -> Result<Vec<CalendarLink>, String> {
+    let mut links = Vec::new();
+    for (name, owner) in [
+        ("CALENDAR_USER1_ICS", CalendarOwner::User1),
+        ("CALENDAR_USER2_ICS", CalendarOwner::User2),
+        ("CALENDAR_SHARED_ICS", CalendarOwner::Shared),
+    ] {
+        let url = var_or(name, "").trim().to_string();
+        if url.is_empty() {
+            continue;
+        }
+        // Never echo the value: it is a secret link.
+        if !url.starts_with("https://") {
+            return Err(format!("{name} must be an https:// link"));
+        }
+        links.push(CalendarLink { owner, url });
+    }
+    Ok(links)
 }
 
 fn var_or(name: &str, default: &str) -> String {

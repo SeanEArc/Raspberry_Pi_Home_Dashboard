@@ -75,6 +75,10 @@
   list-style: none;
 }
 
+.weekColumn {
+  min-width: 0;
+}
+
 .weekDay {
   display: flex;
   flex-direction: column;
@@ -102,6 +106,51 @@
 
 .today .weekDate {
   color: var(--color-gold);
+}
+
+/* Event chips under each day, as in the design */
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--color-chip);
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.chip > span:first-child {
+  width: 10px;
+  height: 10px;
+}
+
+.chipTitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipMore {
+  padding-left: 12px;
+  font-size: 20px;
+  font-style: italic;
+  color: var(--color-text-dim);
+}
+
+/* Coming up: two todo lists stacked in one column */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
 }
 
 .divider {

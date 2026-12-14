@@ -1,29 +1,32 @@
 import type { ReactNode } from 'react'
 
+import type { CalendarEvent } from '../api/events'
 import type { Balance, People } from '../api/points'
 import type { Todo } from '../api/todos'
-import { dueLabel } from '../shared/dates'
+import { dueLabel, eventTimeLabel, shortDate } from '../shared/dates'
 import halo from './HaloPanel.module.css'
 import styles from './TodoRows.module.css'
 
 /** Rows per list; the rest are counted in a "+N more" line. */
 const MAX_ROWS = 6
 
-/** Up to MAX_ROWS rows, or the empty text when there are none. */
+/** Up to `max` rows, or the empty text when there are none. */
 export function Rows<T>({
   items,
   empty,
   render,
+  max = MAX_ROWS,
 }: {
   items: T[]
   empty: string
   render: (item: T) => ReactNode
+  max?: number
 }) {
   if (items.length === 0) return <p className={halo.empty}>{empty}</p>
-  const extra = items.length - MAX_ROWS
+  const extra = items.length - max
   return (
     <ul className={styles.list}>
-      {items.slice(0, MAX_ROWS).map(render)}
+      {items.slice(0, max).map(render)}
       {extra > 0 && <li className={styles.more}>+{extra} more</li>}
     </ul>
   )
@@ -44,16 +47,19 @@ export function OpenTodos({
   empty,
   people,
   today,
+  max,
 }: {
   todos: Todo[]
   empty: string
   people: People
   today: string
+  max?: number
 }) {
   return (
     <Rows
       items={todos}
       empty={empty}
+      max={max}
       render={(todo) => (
         <li key={todo.id} className={styles.row}>
           <Marker person={todo.assignee_id == null ? undefined : people.get(todo.assignee_id)} />
@@ -61,6 +67,42 @@ export function OpenTodos({
           <span className={styles.meta}>{dueLabel(todo.due_date, today)}</span>
         </li>
       )}
+    />
+  )
+}
+
+/** Calendar events: owner marker, title, and when. Seen from the day `day`
+ *  ("9:30 am"), or with `withDate` for events on later days ("Mon, Dec 28 · 7 pm"). */
+export function EventRows({
+  events,
+  empty,
+  people,
+  day,
+  withDate = false,
+}: {
+  events: CalendarEvent[]
+  empty: string
+  people: People
+  day: string
+  withDate?: boolean
+}) {
+  return (
+    <Rows
+      items={events}
+      empty={empty}
+      render={(event) => {
+        const first = event.start.slice(0, 10)
+        const when = withDate
+          ? `${shortDate(first, day)} · ${eventTimeLabel(event, first)}`
+          : eventTimeLabel(event, day)
+        return (
+          <li key={event.id} className={styles.row}>
+            <Marker person={event.owner_id == null ? undefined : people.get(event.owner_id)} />
+            <span className={styles.title}>{event.title}</span>
+            <span className={styles.meta}>{when}</span>
+          </li>
+        )
+      }}
     />
   )
 }

@@ -1,4 +1,5 @@
 mod auth;
+mod calendar;
 mod config;
 mod db;
 mod error;
@@ -11,7 +12,11 @@ mod weather;
 use tracing_subscriber::EnvFilter;
 use utoipa::OpenApi;
 
-use crate::{config::Config, state::AppState};
+use crate::{
+    calendar::IcsFeed,
+    config::{CalendarLink, CalendarOwner, Config},
+    state::AppState,
+};
 
 #[tokio::main]
 async fn main() {
@@ -67,6 +72,13 @@ async fn run() -> Result<(), String> {
         }
     }
 
+    let feeds = calendar_feeds(&state, config.calendars).await?;
+    if feeds.is_empty() {
+        tracing::warn!("no CALENDAR_*_ICS link is set; the calendar is off");
+    } else {
+        tokio::spawn(jobs::calendar::run(state.clone(), feeds));
+    }
+
     let app = routes::router(state, &config.static_dir);
     let listener = tokio::net::TcpListener::bind(config.bind_addr)
         .await
@@ -77,6 +89,43 @@ async fn run() -> Result<(), String> {
         .with_graceful_shutdown(shutdown_signal())
         .await
         .map_err(|e| format!("server error: {e}"))
+}
+
+/// Pairs each calendar link with its person: USER1 is the first user by id,
+/// USER2 the second (the order they were seeded in). A personal calendar is
+/// skipped while there are no users yet.
+async fn calendar_feeds(
+    state: &AppState,
+    links: Vec<CalendarLink>,
+) -> Result<Vec<IcsFeed>, String> {
+    let users = sqlx::query_as!(auth::User, "SELECT id, name, color FROM users ORDER BY id")
+        .fetch_all(&state.db)
+        .await
+        .map_err(|e| format!("reading users: {e}"))?;
+    let mut feeds = Vec::new();
+    for CalendarLink { owner, url } in links {
+        let user = match owner {
+            CalendarOwner::User1 => users.first(),
+            CalendarOwner::User2 => users.get(1),
+            CalendarOwner::Shared => {
+                feeds.push(IcsFeed {
+                    label: "Shared".into(),
+                    url,
+                    owner_id: None,
+                });
+                continue;
+            }
+        };
+        match user {
+            Some(user) => feeds.push(IcsFeed {
+                label: user.name.clone(),
+                url,
+                owner_id: Some(user.id),
+            }),
+            None => tracing::warn!(?owner, "no such user yet; skipping that calendar"),
+        }
+    }
+    Ok(feeds)
 }
 
 /// Resolves on Ctrl+C or SIGTERM (what systemd sends on stop), so in-flight

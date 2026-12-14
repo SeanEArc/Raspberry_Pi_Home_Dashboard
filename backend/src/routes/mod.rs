@@ -1,6 +1,7 @@
 //! The HTTP router: JSON API under `/api`, everything else is the React app.
 
 mod auth;
+mod events;
 mod health;
 mod points;
 mod rewards;
@@ -32,6 +33,7 @@ use crate::{error::AppError, state::AppState};
     paths(
         health::health,
         weather::get_weather,
+        events::list_events,
         auth::list_users,
         auth::login,
         auth::me,
@@ -75,6 +77,7 @@ pub fn router(state: AppState, static_dir: &Path) -> Router {
     let api = Router::new()
         .route("/health", get(health::health))
         .route("/weather", get(weather::get_weather))
+        .route("/events", get(events::list_events))
         .route("/users", get(auth::list_users))
         .route("/login", post(auth::login))
         .route("/me", get(auth::me))
