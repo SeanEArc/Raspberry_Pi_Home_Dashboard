@@ -12,7 +12,7 @@ async function fetchWeather(): Promise<Weather> {
   return response.json()
 }
 
-/** The server refreshes weather every 15 minutes; asking it every 5 is cheap. */
+/** The server refreshes weather every 35 minutes; asking it every 5 is cheap. */
 export function useWeather() {
   return useQuery({
     queryKey: ['weather'],

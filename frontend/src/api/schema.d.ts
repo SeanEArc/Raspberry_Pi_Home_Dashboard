@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Calendar events touching any day from `from` to `to`, from the server's
-         *     cache (refreshed every 15 minutes). The cache holds yesterday through about
+         *     cache (refreshed every 45 minutes). The cache holds yesterday through about
          *     six weeks ahead. Sorted by start.
          */
         get: operations["list_events"];

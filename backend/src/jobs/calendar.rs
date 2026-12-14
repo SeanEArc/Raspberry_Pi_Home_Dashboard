@@ -1,4 +1,4 @@
-//! Refreshes the cached calendar events every 15 minutes. Each feed keeps its
+//! Refreshes the cached calendar events every 45 minutes. Each feed keeps its
 //! own last good copy, so one failed fetch does not blank the other calendars.
 
 use std::time::Duration;
@@ -10,7 +10,7 @@ use crate::{
     state::AppState,
 };
 
-const REFRESH_EVERY: Duration = Duration::from_secs(15 * 60);
+const REFRESH_EVERY: Duration = Duration::from_secs(45 * 60);
 
 pub async fn run(state: AppState, feeds: Vec<IcsFeed>) {
     let client = match reqwest::Client::builder()

@@ -4,7 +4,7 @@ A working tracker for building the mirror. Update a milestone's status as you go
 
 ## Status overview
 
-Current focus: **1.6 Calendar** (built and tested with sample feeds; waiting for the three Google calendars and their secret links in `backend/.env`). 1.5 Rewards is built and checked in a browser; it waits for a try on a real phone. 1.4 Points is built; only a look at the Todos page on the real mirror screen is left. The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
+Current focus: **1.6 Calendar** (works with Sean's calendar: timed, all-day, repeating and Private events show, and Week ahead fits; waiting for the Partner and Shared links in `backend/.env`). 1.5 Rewards is built and checked in a browser; it waits for a try on a real phone. 1.4 Points is built; only a look at the Todos page on the real mirror screen is left. The leaderboard was dropped. 1.3 Todos is done and tested on a real phone. 0.2 Pi setup is paused until the Pi is out. 1.1 and 1.2 are built and run in dev; only the 1.1 deploy step waits for the Pi. Change a status as you go; the task lists for each milestone are in the phase sections below.
 
 | # | Milestone | Status | Done when |
 | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Serve the React build with tower-http `ServeDir`; `/mirror` and `/` routes in React Router
 - [x] `AppError` type that turns errors into JSON responses
 - [ ] Deploy to the Pi and open it in the kiosk *(waits for 0.2 Pi setup)*
+- [ ] At deploy, lengthen how often the frontend asks the backend, since the data changes rarely: `refetchInterval` in `frontend/src/api/` (todos, points and rewards every 1 min; events and weather every 5 min). Events and weather can go to 15 to 30 min, since the server only fetches them every 45 and 35 min. Lengthen todos, points and rewards only once 1.8 live sync is in; until then, polling is how the other screen sees a change
 
 ### 1.2 Top section: date, time and weather
 
@@ -103,7 +104,7 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] Put the calendar behind one `CalendarSource` trait, so the ICS reader can be swapped for the Google Calendar API later
 - [x] Background job fetches and parses the three feeds every 15 to 30 minutes; keeps the last good copy when a fetch fails
 - [x] Each event is tagged by the calendar it comes from (Sean, Partner or Shared); the same UID on both personal calendars becomes one Shared event
-- [ ] Check whether events marked Private in Google show their details in the secret feed
+- [x] Check whether events marked Private in Google show their details in the secret feed *(they do: a Private event's title shows on the mirror, Dec 13, 2026)*
 - [x] `GET /api/events?from=&to=` returns events tagged with person
 - [x] Events listed in the Today schedule and Week ahead strip, with a marker per person
 - [x] Coming up lists events later this month
@@ -112,7 +113,7 @@ The MVP is done when you both use the mirror and your phones for todos and point
 Notes:
 
 - Links go in `backend/.env` as `CALENDAR_USER1_ICS`, `CALENDAR_USER2_ICS` and `CALENDAR_SHARED_ICS` (see `.env.example`). USER1 is the first user by id, USER2 the second. Restart the server after changing them.
-- The server keeps yesterday through about six weeks ahead, refreshed every 15 minutes. `GET /api/events` answers 503 until the first fetch, and the mirror shows that as no events.
+- The server keeps yesterday through about six weeks ahead, refreshed every 45 minutes. `GET /api/events` answers 503 until the first fetch, and the mirror shows that as no events.
 - Times are shown in the server's time zone, so the Pi's time zone must be set (as for todos).
 
 ### 1.7 Personal pages
@@ -150,7 +151,7 @@ Notes:
 ## Phase 2: Calendar, routines and control
 
 - [x] ~~Repeating todos~~ *(moved into 1.3)*
-- [ ] Screen on and off from the phone, plus a night schedule
+- [ ] Screen on and off from the phone, plus a night schedule *(this is where the electricity savings are: the 32" monitor draws roughly 30 to 50 W, about $40 to $65 a year left on all day, against about $4 for the Pi and well under a cent for the frontend polling)*
 - [ ] Tailscale on the Pi and both phones; HTTPS through Tailscale
 - [ ] Installable phone app (PWA) with vite-plugin-pwa
 - [ ] Settings page: names, colors, rotation interval, default points
@@ -220,5 +221,7 @@ Notes:
 | Dec 13, 2026 | `GET /api/events` needs no login, like `GET /api/todos` | The mirror has no login and only reads; the app is LAN-only |
 | Dec 13, 2026 | An event on both personal calendars (same UID and start) shows once, as Shared | An invite from one person to the other is a joint plan |
 | Dec 13, 2026 | Coming up lists events later this month, beside the todo lists | Birthdays and trips a few weeks out should be visible |
-| Dec 13, 2026 | Events marked Private in Google are shown as-is; the owner's secret link most likely includes their details (Google doesn't document it). To be confirmed with a test event | Everything on a personal calendar is meant for the mirror (PLAN.md) |
+| Dec 13, 2026 | Events marked Private in Google are shown as-is: the owner's secret link includes their details (checked with a test event) | Everything on a personal calendar is meant for the mirror (PLAN.md) |
+| Dec 13, 2026 | The server fetches calendars every 45 minutes and weather every 35 (was 15 for both); restarting the server fetches right away | Calendar and weather change slowly; fewer outside requests |
+| Dec 13, 2026 | Week ahead shows only the 7-day calendar strip (up to 6 events a day); due todos stay on Today and Coming up | A calendar-only view; the strip has room for more events |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

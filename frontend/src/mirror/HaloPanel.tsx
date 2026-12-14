@@ -12,8 +12,8 @@ const VIEWS = ['Today', 'Week ahead', 'Coming up'] as const
 const ROTATE_MS = 10_000
 
 /** Event chips per day in the Week ahead strip; the rest are counted. */
-const MAX_CHIPS = 3
-/** Todo rows in lists that share the panel with event chips or another list,
+const MAX_CHIPS = 6
+/** Todo rows in lists that share the panel with another list,
  *  so the 790 px panel does not overflow. */
 const SHORT_LIST_ROWS = 3
 
@@ -35,11 +35,6 @@ export default function HaloPanel() {
   const todos: TodoData = {
     today: lists?.today ?? [],
     week: lists?.week ?? [],
-    nextSevenDays: [
-      ...(lists?.today ?? []),
-      ...(lists?.week ?? []),
-      ...upcoming.filter((todo) => todo.due_date != null && todo.due_date <= addDays(today, 6)),
-    ],
     laterThisMonth: upcoming.filter(
       (todo) => todo.due_date != null && todo.due_date <= endOfMonth(today),
     ),
@@ -84,8 +79,6 @@ interface TodoData {
   today: Todo[]
   /** Due after today and by Saturday. */
   week: Todo[]
-  /** Overdue or due in the 7 days the Week ahead strip shows. */
-  nextSevenDays: Todo[]
   /** Due after this week and by the end of this month. */
   laterThisMonth: Todo[]
   people: People
@@ -119,6 +112,7 @@ function TodayView({ todos }: { todos: TodoData }) {
   )
 }
 
+/** Calendar only: the next 7 days, with each day's events. */
 function WeekAheadView({ todos }: { todos: TodoData }) {
   // Re-render each minute so the strip moves on at midnight.
   const now = useNow(60_000)
@@ -134,43 +128,31 @@ function WeekAheadView({ todos }: { todos: TodoData }) {
   })
 
   return (
-    <>
-      <ol className={styles.week}>
-        {days.map((day, i) => (
-          <li key={day.iso} className={styles.weekColumn}>
-            <div className={i === 0 ? `${styles.weekDay} ${styles.today}` : styles.weekDay}>
-              <span className={styles.weekName}>{day.name}</span>
-              <span className={styles.weekDate}>{day.date}</span>
-            </div>
-            <ul className={styles.chips}>
-              {day.events.slice(0, MAX_CHIPS).map((event) => (
-                <li key={event.id} className={styles.chip}>
-                  <Marker
-                    person={event.owner_id == null ? undefined : todos.people.get(event.owner_id)}
-                  />
-                  <span className={styles.chipTitle}>{event.title}</span>
-                </li>
-              ))}
-              {day.events.length > MAX_CHIPS && (
-                <li className={styles.chipMore}>+{day.events.length - MAX_CHIPS} more</li>
-              )}
-            </ul>
-          </li>
-        ))}
-      </ol>
-      <div className={styles.divider} />
-      <ListSection label="Due in the next 7 days">
-        <TodoList
-          todos={todos}
-          items={todos.nextSevenDays}
-          empty="Nothing due"
-          max={SHORT_LIST_ROWS}
-        />
-      </ListSection>
-    </>
+    <ol className={styles.week}>
+      {days.map((day, i) => (
+        <li key={day.iso} className={styles.weekColumn}>
+          <div className={i === 0 ? `${styles.weekDay} ${styles.today}` : styles.weekDay}>
+            <span className={styles.weekName}>{day.name}</span>
+            <span className={styles.weekDate}>{day.date}</span>
+          </div>
+          <ul className={styles.chips}>
+            {day.events.slice(0, MAX_CHIPS).map((event) => (
+              <li key={event.id} className={styles.chip}>
+                <Marker
+                  person={event.owner_id == null ? undefined : todos.people.get(event.owner_id)}
+                />
+                <span className={styles.chipTitle}>{event.title}</span>
+              </li>
+            ))}
+            {day.events.length > MAX_CHIPS && (
+              <li className={styles.chipMore}>+{day.events.length - MAX_CHIPS} more</li>
+            )}
+          </ul>
+        </li>
+      ))}
+    </ol>
   )
 }
-
 
 function ComingUpView({ todos }: { todos: TodoData }) {
   // After the 7 days the Week ahead strip covers.

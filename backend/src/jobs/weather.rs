@@ -1,4 +1,4 @@
-//! Refreshes the cached weather every 15 minutes. A failed fetch keeps the last
+//! Refreshes the cached weather every 35 minutes. A failed fetch keeps the last
 //! good value, so a Wi-Fi blip does not blank the mirror.
 
 use std::time::Duration;
@@ -7,7 +7,7 @@ use tokio::time::{MissedTickBehavior, interval};
 
 use crate::{config::WeatherConfig, state::AppState, weather};
 
-const REFRESH_EVERY: Duration = Duration::from_secs(15 * 60);
+const REFRESH_EVERY: Duration = Duration::from_secs(35 * 60);
 
 pub async fn run(state: AppState, config: WeatherConfig) {
     let client = match reqwest::Client::builder()

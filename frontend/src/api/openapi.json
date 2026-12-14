@@ -14,7 +14,7 @@
         "tags": [
           "events"
         ],
-        "summary": "Calendar events touching any day from `from` to `to`, from the server's\ncache (refreshed every 15 minutes). The cache holds yesterday through about\nsix weeks ahead. Sorted by start.",
+        "summary": "Calendar events touching any day from `from` to `to`, from the server's\ncache (refreshed every 45 minutes). The cache holds yesterday through about\nsix weeks ahead. Sorted by start.",
         "operationId": "list_events",
         "parameters": [
           {
