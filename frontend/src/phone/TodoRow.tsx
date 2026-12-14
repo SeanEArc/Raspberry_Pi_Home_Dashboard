@@ -8,6 +8,7 @@ import {
   useMoveTodo,
   useSkipTodo,
 } from '../api/todos'
+import { popConfetti } from '../shared/confetti'
 import { dueLabel, repeatLabel, todayIso } from '../shared/dates'
 import styles from './Phone.module.css'
 
@@ -34,6 +35,17 @@ export default function TodoRow({ todo, me, users, onEdit }: Props) {
   const busy = complete.isPending || skip.isPending || move.isPending || remove.isPending
   const error = complete.error ?? skip.error ?? move.error ?? remove.error
 
+  /** Completes the todo and, once the server confirms, pops confetti from the tapped button.
+   *  Uses mutateAsync because this row unmounts when the refreshed list drops the todo,
+   *  and TanStack skips per-call onSuccess callbacks after unmount. */
+  const completeWithConfetti = (button: HTMLElement, withId?: number) => {
+    const rect = button.getBoundingClientRect()
+    complete
+      .mutateAsync({ id: todo.id, withId })
+      .then(() => popConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2))
+      .catch(() => {}) // the error is shown from complete.error
+  }
+
   return (
     <li className={styles.row}>
       <div className={styles.rowMain}>
@@ -41,7 +53,7 @@ export default function TodoRow({ todo, me, users, onEdit }: Props) {
           className={styles.check}
           aria-label={`Complete ${todo.title}`}
           disabled={busy}
-          onClick={() => complete.mutate({ id: todo.id })}
+          onClick={(event) => completeWithConfetti(event.currentTarget)}
         />
         <button className={styles.rowText} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className={styles.rowTitle}>{todo.title}</span>
@@ -64,7 +76,7 @@ export default function TodoRow({ todo, me, users, onEdit }: Props) {
             <button
               className={styles.button}
               disabled={busy}
-              onClick={() => complete.mutate({ id: todo.id, withId: partner.id })}
+              onClick={(event) => completeWithConfetti(event.currentTarget, partner.id)}
             >
               Done with {partner.name}
             </button>
