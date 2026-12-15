@@ -167,12 +167,15 @@ function WeekAheadView({ todos }: { todos: TodoData }) {
 }
 
 function ComingUpView({ todos }: { todos: TodoData }) {
-  // After the days the 8-day lookout grid covers.
-  const weekEnd = addDays(todos.todayDate, WEEK_AHEAD_DAYS - 1)
-  const laterEvents = todos.events.filter((event) => event.start.slice(0, 10) > weekEnd)
+  // Shared events (no owner) from today to the end of the month, including
+  // those the 8-day lookout also shows.
+  const monthEnd = endOfMonth(todos.todayDate)
+  const laterEvents = todos.events.filter(
+    (event) => event.owner_id == null && event.start.slice(0, 10) <= monthEnd,
+  )
   return (
     <div className={styles.columns}>
-      <ListSection label="Events later this month">
+      <ListSection label="Events this month">
         <EventRows
           events={laterEvents}
           empty="Nothing planned"

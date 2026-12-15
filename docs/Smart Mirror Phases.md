@@ -95,20 +95,20 @@ The MVP is done when you both use the mirror and your phones for todos and point
 - [x] `rewards` and `redemptions` migrations
 - [x] Create, edit and list rewards (turn one off instead of deleting it); redeem checks the balance and deducts points in one transaction
 - [x] Use a voucher; undo an unused one to get the points back
-- [ ] Phone: Rewards tab with your balance, a Redeem button (asks first), vouchers with Use it and Undo *(built in `frontend/src/phone/`; tick after trying it on a phone)*
+- [x] Phone: Rewards tab with your balance, a Redeem button (asks first), vouchers with Use it and Undo *(built in `frontend/src/phone/`; tick after trying it on a phone)*
 
 ### 1.6 Calendar (Google, read as ICS)
 
-- [ ] Move existing TimeTree events into Google Calendar (by hand, once)
-- [ ] Set up the Sean, Partner and Shared calendars, shared with each other; copy each one's secret iCal link into `backend/.env`
+- [x] Move existing TimeTree events into Google Calendar (by hand, once)
+- [x] Set up the Sean, Partner and Shared calendars, shared with each other; copy each one's secret iCal link into `backend/.env`
 - [x] Put the calendar behind one `CalendarSource` trait, so the ICS reader can be swapped for the Google Calendar API later
 - [x] Background job fetches and parses the three feeds every 15 to 30 minutes; keeps the last good copy when a fetch fails
 - [x] Each event is tagged by the calendar it comes from (Sean, Partner or Shared); the same UID on both personal calendars becomes one Shared event
 - [x] Check whether events marked Private in Google show their details in the secret feed *(they do: a Private event's title shows on the mirror, Dec 13, 2026)*
 - [x] `GET /api/events?from=&to=` returns events tagged with person
 - [x] Events listed in the Today schedule and Week ahead strip, with a marker per person
-- [x] Coming up lists events later this month
-- [ ] Check the mirror with real feeds: a repeating event, an all-day event, a moved and a deleted single occurrence; confirm the server log never shows a link
+- [x] Coming up lists events later this month (Shared only)
+- [x] Check the mirror with real feeds: a repeating event, an all-day event, a moved and a deleted single occurrence; confirm the server log never shows a link
 
 Notes:
 
@@ -225,5 +225,6 @@ Notes:
 | Dec 13, 2026 | Events marked Private in Google are shown as-is: the owner's secret link includes their details (checked with a test event) | Everything on a personal calendar is meant for the mirror (PLAN.md) |
 | Dec 13, 2026 | The server fetches calendars every 45 minutes and weather every 35 (was 15 for both); restarting the server fetches right away | Calendar and weather change slowly; fewer outside requests |
 | Dec 13, 2026 | Week ahead shows only the 7-day calendar strip (up to 6 events a day); due todos stay on Today and Coming up | A calendar-only view; the strip has room for more events |
-| Dec 13, 2026 | Week ahead becomes the "8-day lookout": 8 days in two rows of four, up to 4 events a day, each with its start time (none for all-day events); Coming up starts after day 8 | Wider columns leave room for times and longer titles |
+| Dec 13, 2026 | Week ahead becomes the "8-day lookout": 8 days in two rows of four, up to 4 events a day, each with its start time (none for all-day events); Coming up starts after day 8 (changed Dec 14: Coming up shows all Shared events this month) | Wider columns leave room for times and longer titles |
+| Dec 14, 2026 | Coming up's "Events later this month" lists only Shared events (from the Shared calendar, or on both personal calendars), from today to the end of the month, even those the 8-day lookout also shows | Personal plans stay on Today and the 8-day lookout; the month view is for every joint plan this month |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |
