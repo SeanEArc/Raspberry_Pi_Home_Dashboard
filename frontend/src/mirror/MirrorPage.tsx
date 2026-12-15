@@ -26,14 +26,17 @@ function useStageScale(): number {
 
 /**
  * The mirror: Editorial top (fixed), empty middle for the reflection, and a
- * bottom panel that depends on the page: Home at `/mirror`, Todos at
- * `/mirror/todos`. The Calendar page (`/mirror/calendar`) drops the weather
- * and fills the middle with the month. Switching pages from the phone comes
- * in milestone 1.8.
+ * bottom panel that depends on the page: Home at `/mirror`. The Calendar
+ * page (`/mirror/calendar`) drops the weather and fills the middle with the
+ * month; the Todos and rewards page (`/mirror/todos`) drops it too and fills
+ * the middle with todos, rewards and points. Switching pages from the phone comes in milestone 1.8.
  */
 export default function MirrorPage() {
   const scale = useStageScale()
+  // The Calendar and Todos pages fill the middle, so they drop the weather.
   const isCalendar = useMatch('/mirror/calendar') != null
+  const isTodos = useMatch('/mirror/todos') != null
+  const noWeather = isCalendar || isTodos
 
   return (
     <div className={styles.viewport}>
@@ -41,7 +44,7 @@ export default function MirrorPage() {
         <header className={styles.editorial}>
           <Clock />
           <hr className={styles.rule} />
-          {!isCalendar && <Weather />}
+          {!noWeather && <Weather />}
         </header>
         <Routes>
           <Route path="calendar" element={<CalendarPanel />} />

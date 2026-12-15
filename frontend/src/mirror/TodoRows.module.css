@@ -37,6 +37,15 @@
   white-space: nowrap;
 }
 
+.points {
+  flex-shrink: 0;
+  min-width: 56px; /* fits "+10", so titles still line up */
+  margin-left: -6px; /* closer to the dot than the row's usual gap */
+  font-size: 26px;
+  color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
+}
+
 .doneTitle {
   color: var(--color-text-soft);
 }

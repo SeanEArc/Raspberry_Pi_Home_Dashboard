@@ -14,7 +14,7 @@
         "tags": [
           "events"
         ],
-        "summary": "Calendar events touching any day from `from` to `to`, from the server's\ncache (refreshed every 45 minutes). The cache holds yesterday through about\nsix weeks ahead. Sorted by start.",
+        "summary": "Calendar events touching any day from `from` to `to`, from the server's\ncache (refreshed every 45 minutes). The cache holds the start of this\nmonth's grid (the Sunday on or before the 1st) through about six weeks\nahead. Sorted by start.",
         "operationId": "list_events",
         "parameters": [
           {
@@ -1342,7 +1342,7 @@
           "points": {
             "type": "integer",
             "format": "int64",
-            "description": "1 to 1,000. Defaults to 5."
+            "description": "1 to 1,000. Defaults to 20."
           },
           "repeat": {
             "oneOf": [

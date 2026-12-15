@@ -23,7 +23,7 @@ export default function TodoForm({ todo, users, onClose }: Props) {
 
   const [title, setTitle] = useState(todo?.title ?? '')
   const [notes, setNotes] = useState(todo?.notes ?? '')
-  const [points, setPoints] = useState(String(todo?.points ?? 5))
+  const [points, setPoints] = useState(String(todo?.points ?? 20))
   const [assignee, setAssignee] = useState<number | null>(todo?.assignee_id ?? null)
   const [due, setDue] = useState(todo ? (todo.due_date ?? '') : todayIso())
   const [kind, setKind] = useState<RepeatKind>(todo?.repeat?.unit ?? 'none')

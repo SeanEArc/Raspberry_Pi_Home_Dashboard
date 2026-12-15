@@ -22,7 +22,7 @@ use crate::{
     state::AppState,
 };
 
-const DEFAULT_POINTS: i64 = 5;
+const DEFAULT_POINTS: i64 = 20;
 const MAX_POINTS: i64 = 1000;
 const MAX_TITLE_CHARS: usize = 200;
 const MAX_NOTES_CHARS: usize = 2000;
@@ -113,7 +113,7 @@ pub struct TodoInput {
     /// `null` means shared.
     #[serde(default)]
     pub assignee_id: Option<i64>,
-    /// 1 to 1,000. Defaults to 5.
+    /// 1 to 1,000. Defaults to 20.
     #[serde(default = "default_points")]
     pub points: i64,
     /// Required for a repeat, where it is the first day of the series.
@@ -920,6 +920,8 @@ mod tests {
     use chrono::TimeZone;
     use serde_json::{Value, json};
 
+    use super::DEFAULT_POINTS;
+
     use crate::routes::testing::{PARTNER, SEAN, call, get, login, seeded_state};
     use crate::state::AppState;
 
@@ -1017,7 +1019,7 @@ mod tests {
         assert_eq!(titles(&lists["week"]), ["Saturday"]);
         assert_eq!(titles(&lists["upcoming"]), ["Next Sunday", "Someday"]);
         let first = &lists["today"][0];
-        assert_eq!(first["points"], 5);
+        assert_eq!(first["points"], DEFAULT_POINTS);
         assert_eq!(first["assignee_id"], Value::Null);
         assert_eq!(first["created_by"], SEAN);
         assert_eq!(first["list"], "today");
@@ -1140,19 +1142,19 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(done["done"], true);
         assert_eq!(done["list"], Value::Null);
-        assert_eq!(balances(&state).await, (0, 5));
+        assert_eq!(balances(&state).await, (0, DEFAULT_POINTS));
 
         let (status, error) = post(&state, &partner, &uri, Some(json!({}))).await;
         assert_eq!(status, StatusCode::CONFLICT);
         assert_eq!(error["error"], "already done");
-        assert_eq!(balances(&state).await, (0, 5));
+        assert_eq!(balances(&state).await, (0, DEFAULT_POINTS));
 
         let (_, lists) = get(&state, "/api/todos").await;
         assert!(titles(&lists["today"]).is_empty());
         let entry = &lists["done"][0];
         assert_eq!(entry["title"], "Trash");
         assert_eq!(entry["completed_by"], PARTNER);
-        assert_eq!(entry["points"], 5);
+        assert_eq!(entry["points"], DEFAULT_POINTS);
         assert_eq!(entry["for_date"], "2026-12-14");
         assert_eq!(entry["can_uncheck"], true);
     }
@@ -1160,7 +1162,7 @@ mod tests {
     #[tokio::test]
     async fn doing_it_together_splits_the_points() {
         let (state, sean, _) = setup().await;
-        let five = create(&state, &sean, json!({ "title": "Dishes" })).await;
+        let five = create(&state, &sean, json!({ "title": "Dishes", "points": 5 })).await;
         let one = create(&state, &sean, json!({ "title": "Tiny", "points": 1 })).await;
 
         let (status, _) = post(
@@ -1260,7 +1262,7 @@ mod tests {
         let (_, todo) = post(&state, &sean, &uri, None).await;
         assert_eq!(todo["due_date"], "2026-12-24");
         assert_eq!(todo["occurrence_date"], "2026-12-24");
-        assert_eq!(balances(&state).await, (15, 0));
+        assert_eq!(balances(&state).await, (3 * DEFAULT_POINTS, 0));
     }
 
     #[tokio::test]
@@ -1285,7 +1287,7 @@ mod tests {
         )
         .await;
         assert_eq!(todo["due_date"], "2026-12-18");
-        assert_eq!(balances(&state).await, (5, 0));
+        assert_eq!(balances(&state).await, (DEFAULT_POINTS, 0));
     }
 
     #[tokio::test]
@@ -1332,7 +1334,7 @@ mod tests {
         .await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(todo["due_date"], "2026-12-21");
-        assert_eq!(balances(&state).await, (5, 0));
+        assert_eq!(balances(&state).await, (DEFAULT_POINTS, 0));
 
         let (status, _) = post(
             &state,
@@ -1507,7 +1509,7 @@ mod tests {
         assert_eq!(todo["done"], false);
 
         // Points already earned keep their original value.
-        assert_eq!(balances(&state).await, (5, 0));
+        assert_eq!(balances(&state).await, (DEFAULT_POINTS, 0));
     }
 
     #[tokio::test]
@@ -1540,7 +1542,7 @@ mod tests {
 
         let (_, lists) = get(&state, "/api/todos").await;
         assert!(lists["done"].as_array().unwrap().is_empty());
-        assert_eq!(balances(&state).await, (5, 0));
+        assert_eq!(balances(&state).await, (DEFAULT_POINTS, 0));
     }
 
     #[tokio::test]
@@ -1556,6 +1558,6 @@ mod tests {
         statuses.sort();
         assert_eq!(statuses, [StatusCode::OK, StatusCode::CONFLICT]);
         let (s, p) = balances(&state).await;
-        assert_eq!(s + p, 5);
+        assert_eq!(s + p, DEFAULT_POINTS);
     }
 }

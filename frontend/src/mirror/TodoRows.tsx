@@ -41,19 +41,22 @@ export function Marker({ person }: { person?: Balance }) {
   )
 }
 
-/** Open todos: assignee marker, title and when it's due. */
+/** Open todos: assignee marker, title and when it's due. With `showPoints`,
+ *  each todo's points come before its title. */
 export function OpenTodos({
   todos,
   empty,
   people,
   today,
   max,
+  showPoints = false,
 }: {
   todos: Todo[]
   empty: string
   people: People
   today: string
   max?: number
+  showPoints?: boolean
 }) {
   return (
     <Rows
@@ -63,6 +66,7 @@ export function OpenTodos({
       render={(todo) => (
         <li key={todo.id} className={styles.row}>
           <Marker person={todo.assignee_id == null ? undefined : people.get(todo.assignee_id)} />
+          {showPoints && <span className={styles.points}>+{todo.points}</span>}
           <span className={styles.title}>{todo.title}</span>
           <span className={styles.meta}>{dueLabel(todo.due_date, today)}</span>
         </li>

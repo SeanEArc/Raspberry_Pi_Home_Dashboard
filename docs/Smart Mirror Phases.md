@@ -119,7 +119,7 @@ Notes:
 ### 1.7 Personal pages
 
 - [ ] Calendar page at `/mirror/calendar`: this month as a Sunday-to-Saturday grid filling the middle, today highlighted, the clock kept and the weather dropped; shows all three calendars, or one of them with `?show=<user id>` or `?show=shared` (chips above the grid) *(built; check on the mirror screen)*
-- [ ] Todos and rewards page *(design not decided yet)*
+- [ ] Todos and rewards page at `/mirror/todos`: To do (Today, then the next two weeks, each todo with its points) and Done below it, each in two columns, Rewards (one heading, two columns, with who can afford each), and point balances at the bottom; the clock stays, the weather goes *(built; check on the mirror screen)*
 - [ ] Page rotation on the mirror with a configurable interval
 
 ### 1.8 Live sync and remote
@@ -194,7 +194,7 @@ Notes:
 | Dec 13, 2026 | The calendar moves from TimeTree to Google Calendar; TimeTree is dropped from the plan. Three calendars (Sean, Partner, Shared), read through their secret iCal links; the calendar decides whose an event is | TimeTree has no official API and every workaround can break without notice; Google is official and has an API a phase 3 assistant can use |
 | Dec 8, 2026 | Weather location and unit (°F default) live in `backend/.env`, not in code | The location is private; `.env` is gitignored |
 | Dec 8, 2026 | Fonts are self-hosted from npm (`@fontsource-variable`), not loaded from Google Fonts | The mirror should not depend on an outside font server |
-| Dec 12, 2026 | New todos default to 5 points (1 to 1,000 allowed) | Smaller numbers; rewards feel earned |
+| Dec 12, 2026 | New todos default to 5 points (1 to 1,000 allowed) (changed Dec 14: 20 points) | Smaller numbers; rewards feel earned |
 | Dec 12, 2026 | Doing a todo together splits its points evenly; the completer gets the odd point | Fair for joint chores; the total always equals the todo's value |
 | Dec 12, 2026 | Today, Week and Upcoming come from the due date; no stored scope | One source of truth; todos move between lists on their own |
 | Dec 12, 2026 | Anyone can edit, delete or uncheck any todo; delete is soft | Two people who trust each other; soft delete keeps the points history intact |
@@ -228,4 +228,6 @@ Notes:
 | Dec 13, 2026 | Week ahead becomes the "8-day lookout": 8 days in two rows of four, up to 4 events a day, each with its start time (none for all-day events); Coming up starts after day 8 (changed Dec 14: Coming up shows all Shared events this month) | Wider columns leave room for times and longer titles |
 | Dec 14, 2026 | Coming up's "Events later this month" lists only Shared events (from the Shared calendar, or on both personal calendars), from today to the end of the month, even those the 8-day lookout also shows | Personal plans stay on Today and the 8-day lookout; the month view is for every joint plan this month |
 | Dec 14, 2026 | The Sean and Partner pages become a Calendar page (the month, all calendars by default, filterable to one person's or the Shared calendar) and a Todos and rewards page | A month view is more useful than per-person pages; the filter keeps each person's view a tap away |
+| Dec 14, 2026 | Todos and rewards page design: To do (Today, then the next two weeks), Done (this week) below it, each in two columns, then Rewards under one heading in two columns, then each person's points at the bottom. It replaces the Todos panel at `/mirror/todos` and drops the weather. A repeating todo shows only its next occurrence | One page shows what to do, what's done, and what the points can buy |
+| Dec 14, 2026 | Points scaled up: new todos default to 20 points (existing dev todos set to 20) and the example reward costs are 10× (600 to 3,000). The ledger was left as is | Bigger numbers feel more rewarding; ledger rows are never edited |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

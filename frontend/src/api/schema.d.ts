@@ -13,8 +13,9 @@ export interface paths {
         };
         /**
          * Calendar events touching any day from `from` to `to`, from the server's
-         *     cache (refreshed every 45 minutes). The cache holds yesterday through about
-         *     six weeks ahead. Sorted by start.
+         *     cache (refreshed every 45 minutes). The cache holds the start of this
+         *     month's grid (the Sunday on or before the 1st) through about six weeks
+         *     ahead. Sorted by start.
          */
         get: operations["list_events"];
         put?: never;
@@ -549,7 +550,7 @@ export interface components {
             notes?: string | null;
             /**
              * Format: int64
-             * @description 1 to 1,000. Defaults to 5.
+             * @description 1 to 1,000. Defaults to 20.
              */
             points?: number;
             repeat?: components["schemas"]["Repeat"] | null;

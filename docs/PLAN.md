@@ -60,8 +60,8 @@ All four pages keep the Editorial top (date, time, weather, forecast). Only the 
 | --- | --- | --- |
 | 1. Home | Both people's schedule and todos for today, then week ahead and coming up | The default page, matching the design as drawn. |
 | 2. Calendar | This month as a grid filling the middle, today highlighted; the clock stays, the weather goes | All calendars by default; can show just Sean's, Partner's or the Shared calendar. Replaces the Sean page (Dec 14, 2026). At `/mirror/calendar`. |
-| 3. Todos and rewards | To be designed | Replaces the Partner page (Dec 14, 2026). |
-| 4. Todos | Open todos for today and this week, todos completed today and this week with who did them, and each person's point balance | Shows today and this week together. At `/mirror/todos` until page switching (1.7, 1.8). |
+| 3. Todos and rewards | Fills the middle below the clock (the weather goes): To do, in two parts: Today (due today or overdue) and the next two weeks, each todo with its points; then Done below it (this week, with who did it), each in two columns; then Rewards, one heading over two columns, cheapest first, each with its cost and a dot for whoever has enough points; then each person's point balance along the bottom | Replaces the Partner page (Dec 14, 2026). At `/mirror/todos`, where it replaced the Todos page's panel. |
+| 4. Todos | Open todos for today and this week, todos completed today and this week with who did them, and each person's point balance | Page 3 now shows all of this; whether a fourth page stays is open. |
 
 The bottom panel rotates every 10 seconds within a page, and the mirror moves to the next page every few cycles (interval adjustable). A phone can jump to a page and hold it there until released.
 
@@ -71,7 +71,7 @@ Points are never stored as a single number that gets edited. Every change is a r
 
 ### Rules
 
-1. Anyone can create a todo from a phone, set its points (default 5, allowed 1 to 1,000), and assign it to Sean, the partner, or both. A due date is optional.
+1. Anyone can create a todo from a phone, set its points (default 20, allowed 1 to 1,000), and assign it to Sean, the partner, or both. A due date is optional.
 2. Anyone can edit or delete any todo. Deleting hides the todo (`deleted_at`) instead of removing the row, so points already earned keep their history.
 3. Whoever marks it done gets the points, even if it was assigned to the other person. The todo records who completed it and the date.
 4. If you did it together, the completer can tag the other person ("with"), and the points are split evenly. The completer gets the odd point: 5 points become 3 for the completer and 2 for the other person, so the total always equals the todo's value.
@@ -108,7 +108,7 @@ The lists come from the due date, so a todo moves between them on its own as day
 | --- | --- | --- |
 | users | id, name, color, pin | Sean and the partner. A 4-digit PIN identifies who is using the phone. Seeded on first start from `.env` (names and PINs), so PINs never go in git. The partner starts as the placeholder "Partner". |
 | sessions | token, user_id, created_at | Login tokens, so phones stay logged in across server restarts. |
-| todos | id, title (1 to 200 chars), notes, assignee_id (null = shared), points (1 to 1,000, default 5), due_date (optional, `YYYY-MM-DD`; for a repeat, the day the next occurrence shows), occurrence_date (repeats only: the scheduled date of that occurrence; differs from due_date only when moved), repeat_unit (null = one-off, `day` or `week`), repeat_every (N, 1 or more), repeat_weekdays (bitmask Mon to Sun, for `week`), repeat_start, repeat_until (optional), created_by, created_at, deleted_at | What needs doing. There is no stored scope: the lists come from due_date. A repeating todo must have a due date. |
+| todos | id, title (1 to 200 chars), notes, assignee_id (null = shared), points (1 to 1,000, default 20), due_date (optional, `YYYY-MM-DD`; for a repeat, the day the next occurrence shows), occurrence_date (repeats only: the scheduled date of that occurrence; differs from due_date only when moved), repeat_unit (null = one-off, `day` or `week`), repeat_every (N, 1 or more), repeat_weekdays (bitmask Mon to Sun, for `week`), repeat_start, repeat_until (optional), created_by, created_at, deleted_at | What needs doing. There is no stored scope: the lists come from due_date. A repeating todo must have a due date. |
 | completions | id, todo_id, for_date (the due date it covered, or the completion date if none), completed_by, with_id (optional, never the same as completed_by), completed_at, undone_at, undone_by | Who finished it, with whom, and when. A unique index on (todo_id, for_date) where undone_at is null stops double completions. |
 | point_ledger | id, user_id, delta, reason (completion, redemption, adjustment), ref_id, created_at | Every point change, plus or minus. Balance = SUM(delta). A completion writes one row per person who earns points, with ref_id = completion id. Unchecking writes the matching negative rows with the same reason and ref_id, so each completion sums to zero once undone. |
 | rewards | id, title, cost, created_by, active | The reward catalog. |
@@ -312,7 +312,7 @@ In order (task lists live in [PHASES.md](PHASES.md)):
 
 ### Assumptions in this plan
 
-- Page rotation of 20 seconds is a placeholder. (The default todo value is settled at 5 points.)
+- Page rotation of 20 seconds is a placeholder. (The default todo value is settled at 20 points.)
 - Memory figures for Chromium, the OS, and speech tools are estimates, not measured on your Pi.
 - Open-Meteo as the weather source and the screen power command are untested guesses.
 

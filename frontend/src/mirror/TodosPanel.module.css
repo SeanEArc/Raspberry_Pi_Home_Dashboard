@@ -1,22 +1,119 @@
-/* The Todos page's bottom panel: the balances row. Panel layout comes from
-   HaloPanel.module.css and the todo rows from TodoRows.module.css. */
+/* The Todos and rewards page: todo columns, rewards and point balances
+   filling the stage below the clock. Todo rows come from TodoRows.module.css. */
 
-.balances {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24px var(--space-page-x) 96px;
+}
+
+.heading {
+  margin-bottom: 14px;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+/* A line under the To do and Done headings */
+.underlined {
+  margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* To do, then Done below it */
+.todos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 56px;
-  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A todo list flowing down the left column, then the right. The list and
+   its rows come from TodoRows (Rows), so they are reached by element. */
+.twoColumns > ul {
+  display: block;
+  column-gap: 72px;
+  columns: 2;
+}
+
+.twoColumns > ul > li {
+  margin-bottom: 18px;
+  break-inside: avoid;
+}
+
+/* Next two weeks, below Today */
+.subsection {
+  margin-top: 60px;
+}
+
+/* Rewards: one heading over two columns */
+.rewards {
+  margin-top: 48px;
+  padding-top: 48px;
+  border-top: 1px solid var(--color-line);
+}
+
+.rewardGrid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px 72px;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.affordable {
+  display: flex;
+  gap: 8px;
+}
+
+.cost {
+  font-size: 24px;
+  color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Nobody has enough points yet */
+.outOfReach > span:first-child {
+  color: var(--color-text-soft);
+}
+
+.outOfReach .cost {
+  color: var(--color-text-muted);
+}
+
+/* Point balances along the bottom */
+.points {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 72px;
+  margin: 56px 0 0;
+  padding: 44px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
 .person {
   display: flex;
-  align-items: baseline;
-  gap: 20px;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
 }
 
 .name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--font-sans);
   font-size: 24px;
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
@@ -24,15 +121,17 @@
 }
 
 .balance {
-  margin-left: auto;
-  font-family: var(--font-serif);
-  font-size: 72px;
+  font-size: 120px;
   font-weight: 300;
   line-height: 1;
   color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
 }
 
 .unit {
-  font-size: 24px;
-  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--color-text-dim);
 }
