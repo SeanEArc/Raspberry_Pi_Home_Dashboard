@@ -16,7 +16,7 @@ Current focus: **1.6 Calendar** (works with Sean's calendar: timed, all-day, rep
 | 1.4 | Points | In progress | Completing a todo adds points; Todos page shows each person's balance |
 | 1.5 | Rewards | In progress | Create, redeem and use a reward; points deduct |
 | 1.6 | Calendar (Google, read as ICS) | In progress | Today's events show in the schedule, tagged by person |
-| 1.7 | Personal pages | Not started | Sean and Partner pages show their own events, todos and points |
+| 1.7 | Personal pages | In progress | A Calendar page shows the month; a Todos and rewards page (design to come) |
 | 1.8 | Live sync and remote | Not started | A phone change shows on the mirror in under a second; phone can switch pages |
 | 1.9 | MVP polish and backups | Not started | Nightly backup runs; you both use it for a full week |
 | 2 | Phase 2 | Not started | See Phase 2 below |
@@ -113,13 +113,13 @@ The MVP is done when you both use the mirror and your phones for todos and point
 Notes:
 
 - Links go in `backend/.env` as `CALENDAR_USER1_ICS`, `CALENDAR_USER2_ICS` and `CALENDAR_SHARED_ICS` (see `.env.example`). USER1 is the first user by id, USER2 the second. Restart the server after changing them.
-- The server keeps yesterday through about six weeks ahead, refreshed every 45 minutes. `GET /api/events` answers 503 until the first fetch, and the mirror shows that as no events.
+- The server keeps the start of this month's grid (the Sunday on or before the 1st) through about six weeks ahead, refreshed every 45 minutes. `GET /api/events` answers 503 until the first fetch, and the mirror shows that as no events.
 - Times are shown in the server's time zone, so the Pi's time zone must be set (as for todos).
 
 ### 1.7 Personal pages
 
-- [ ] Sean page: Sean's events, todos, balance and affordable rewards
-- [ ] Partner page: the same for her; her name and colors in settings
+- [ ] Calendar page at `/mirror/calendar`: this month as a Sunday-to-Saturday grid filling the middle, today highlighted, the clock kept and the weather dropped; shows all three calendars, or one of them with `?show=<user id>` or `?show=shared` (chips above the grid) *(built; check on the mirror screen)*
+- [ ] Todos and rewards page *(design not decided yet)*
 - [ ] Page rotation on the mirror with a configurable interval
 
 ### 1.8 Live sync and remote
@@ -227,4 +227,5 @@ Notes:
 | Dec 13, 2026 | Week ahead shows only the 7-day calendar strip (up to 6 events a day); due todos stay on Today and Coming up | A calendar-only view; the strip has room for more events |
 | Dec 13, 2026 | Week ahead becomes the "8-day lookout": 8 days in two rows of four, up to 4 events a day, each with its start time (none for all-day events); Coming up starts after day 8 (changed Dec 14: Coming up shows all Shared events this month) | Wider columns leave room for times and longer titles |
 | Dec 14, 2026 | Coming up's "Events later this month" lists only Shared events (from the Shared calendar, or on both personal calendars), from today to the end of the month, even those the 8-day lookout also shows | Personal plans stay on Today and the 8-day lookout; the month view is for every joint plan this month |
+| Dec 14, 2026 | The Sean and Partner pages become a Calendar page (the month, all calendars by default, filterable to one person's or the Shared calendar) and a Todos and rewards page | A month view is more useful than per-person pages; the filter keeps each person's view a tap away |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |

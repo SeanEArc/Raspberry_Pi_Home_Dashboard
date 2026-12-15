@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::time::Duration;
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, NaiveDateTime, TimeDelta, TimeZone, Utc};
 use icalendar::{
     Calendar, CalendarDateTime, Component, DatePerhapsTime, Event as IcsEvent, EventLike,
     EventStatus, rrule::Tz,
@@ -158,7 +158,7 @@ enum When {
 }
 
 /// Repeats are expanded up to this many occurrences per event inside the
-/// window (a daily event over ~6 weeks needs ~47).
+/// window (a daily event over the ~9-week window needs ~63).
 const MAX_OCCURRENCES: u16 = 500;
 
 /// Reads an `.ics` feed and returns every occurrence overlapping `window`,
@@ -476,11 +476,15 @@ pub fn between(events: &[Event], from: NaiveDate, to: NaiveDate) -> Vec<Event> {
         .collect()
 }
 
-/// The fetch window for "today": yesterday through about six weeks ahead, so
-/// the mirror's Coming up view can show the rest of the month.
+/// The fetch window for "today": from the start of the mirror's month grid
+/// (the Sunday on or before the 1st) or yesterday, whichever is earlier,
+/// through about six weeks ahead, so the Calendar page can show the whole
+/// month and Coming up the rest of it.
 pub fn window_for(today: NaiveDate) -> Window {
+    let first = today.with_day(1).unwrap_or(today);
+    let grid_start = first - TimeDelta::days(first.weekday().num_days_from_sunday().into());
     Window {
-        start: today - TimeDelta::days(1),
+        start: grid_start.min(today - TimeDelta::days(1)),
         end: today + TimeDelta::days(46),
     }
 }
@@ -710,6 +714,17 @@ END:VCALENDAR\r
         let solo = merged.iter().find(|e| e.title == "Solo").unwrap();
         assert_eq!(solo.owner_id, Some(1));
         assert!(merged.windows(2).all(|w| w[0].start <= w[1].start));
+    }
+
+    #[test]
+    fn window_starts_at_the_month_grid_or_yesterday() {
+        let day = |s: &str| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+        // Dec 1, 2026 is a Tuesday: the grid starts on Sunday, Nov 29.
+        let mid_month = window_for(day("2026-12-14"));
+        assert_eq!(mid_month.start, day("2026-11-29"));
+        assert_eq!(mid_month.end, day("2027-01-29"));
+        // Nov 1, 2026 is a Sunday, so on Nov 1 yesterday comes first.
+        assert_eq!(window_for(day("2026-11-01")).start, day("2026-10-31"));
     }
 
     #[test]

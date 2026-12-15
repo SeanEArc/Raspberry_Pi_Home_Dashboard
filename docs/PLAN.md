@@ -4,7 +4,7 @@ Dec 7, 2026 · Sean
 
 ## Summary
 
-The MVP is a single Rust server on the Pi 5 that serves one web app to two screens: the mirror (Chromium in kiosk mode) and your phones. It shows four pages (Home, Sean, Partner, Todos), stores todos, points and rewards in SQLite, and lets either phone add or complete todos and switch the mirror's page live.
+The MVP is a single Rust server on the Pi 5 that serves one web app to two screens: the mirror (Chromium in kiosk mode) and your phones. It shows four pages (Home, Calendar, Todos and rewards, Todos), stores todos, points and rewards in SQLite, and lets either phone add or complete todos and switch the mirror's page live.
 
 Key decisions in this plan:
 
@@ -32,7 +32,7 @@ Every feature from Sean's notes, grouped by area, with the phase it lands in.
 
 | Area | Feature | Phase |
 | --- | --- | --- |
-| Display | Four pages: Home, Sean, Partner, Todos | MVP |
+| Display | Four pages: Home, Calendar, Todos and rewards, Todos | MVP |
 | Display | Auto-rotate between pages on a timer, with a pause | MVP |
 | Display | Clock, date and weather with 5-day forecast | MVP |
 | Display | Screen sleep at night or when nobody is around | Phase 2 |
@@ -59,8 +59,8 @@ All four pages keep the Editorial top (date, time, weather, forecast). Only the 
 | Page | Bottom panel shows | Notes |
 | --- | --- | --- |
 | 1. Home | Both people's schedule and todos for today, then week ahead and coming up | The default page, matching the design as drawn. |
-| 2. Sean | Sean's events today and this week, Sean's open todos, point balance, rewards Sean can afford | Only Sean's items. |
-| 3. Partner | The same as Sean's page with her events, todos, points and rewards | Only her items. Her name goes in settings. |
+| 2. Calendar | This month as a grid filling the middle, today highlighted; the clock stays, the weather goes | All calendars by default; can show just Sean's, Partner's or the Shared calendar. Replaces the Sean page (Dec 14, 2026). At `/mirror/calendar`. |
+| 3. Todos and rewards | To be designed | Replaces the Partner page (Dec 14, 2026). |
 | 4. Todos | Open todos for today and this week, todos completed today and this week with who did them, and each person's point balance | Shows today and this week together. At `/mirror/todos` until page switching (1.7, 1.8). |
 
 The bottom panel rotates every 10 seconds within a page, and the mirror moves to the next page every few cycles (interval adjustable). A phone can jump to a page and hold it there until released.

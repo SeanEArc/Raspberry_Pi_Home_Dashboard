@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useMatch } from 'react-router'
 
 import Clock from '../shared/Clock'
 import Weather from '../shared/Weather'
+import CalendarPanel from './CalendarPanel'
 import HaloPanel from './HaloPanel'
 import styles from './MirrorPage.module.css'
 import TodosPanel from './TodosPanel'
@@ -26,10 +27,13 @@ function useStageScale(): number {
 /**
  * The mirror: Editorial top (fixed), empty middle for the reflection, and a
  * bottom panel that depends on the page: Home at `/mirror`, Todos at
- * `/mirror/todos`. Switching pages from the phone comes in milestone 1.8.
+ * `/mirror/todos`. The Calendar page (`/mirror/calendar`) drops the weather
+ * and fills the middle with the month. Switching pages from the phone comes
+ * in milestone 1.8.
  */
 export default function MirrorPage() {
   const scale = useStageScale()
+  const isCalendar = useMatch('/mirror/calendar') != null
 
   return (
     <div className={styles.viewport}>
@@ -37,9 +41,10 @@ export default function MirrorPage() {
         <header className={styles.editorial}>
           <Clock />
           <hr className={styles.rule} />
-          <Weather />
+          {!isCalendar && <Weather />}
         </header>
         <Routes>
+          <Route path="calendar" element={<CalendarPanel />} />
           <Route path="todos" element={<TodosPanel />} />
           <Route path="*" element={<HaloPanel />} />
         </Routes>
