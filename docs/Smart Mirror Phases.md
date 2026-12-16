@@ -129,6 +129,7 @@ Notes:
 - [ ] Clients invalidate TanStack Query caches on events and reconnect after drops
 - [ ] Mirror state in memory; `POST /api/remote` for goto, next, pause, resume
 - [ ] Phone Remote tab showing the current page
+- [ ] Animate page switches on the mirror with Ebb and rise (spec: `docs/design/transitions.md`)
 
 ### 1.9 MVP polish and backups
 
@@ -231,3 +232,4 @@ Notes:
 | Dec 14, 2026 | Todos and rewards page design: To do (Today, then the next two weeks), Done (this week) below it, each in two columns, then Rewards under one heading in two columns, then each person's points at the bottom. It replaces the Todos panel at `/mirror/todos` and drops the weather. A repeating todo shows only its next occurrence | One page shows what to do, what's done, and what the points can buy |
 | Dec 14, 2026 | Points scaled up: new todos default to 20 points (existing dev todos set to 20) and the example reward costs are 10× (600 to 3,000). The ledger was left as is | Bigger numbers feel more rewarding; ledger rows are never edited |
 | Dec 8, 2026 | TS API types are generated with `npm run gen:api`, which runs openapi-typescript through a pinned `npx` | openapi-typescript 7 does not yet accept TypeScript 6 as a peer, so it can't be a normal dev dependency |
+| Dec 15, 2026 | The mirror's pages change with the Ebb and rise transition: the clock and gold rule stay fixed, the old page's blocks fade and drift up, then the new page's blocks rise into place, about 1.35 s in all. Spec in `docs/design/transitions.md` | Picked from six options in the mockup; it uses only opacity and transform, the lightest load for the Pi at 4K |
