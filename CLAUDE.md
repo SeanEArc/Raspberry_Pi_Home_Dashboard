@@ -11,6 +11,7 @@ Source-of-truth docs. Read the relevant one before starting work:
 - [docs/PLAN.md](docs/PLAN.md): the full plan. It covers the design, feature list by phase, data model, API, sync model, tech-stack reasoning, and open questions.
 - [docs/Smart Mirror Phases.md](docs/Smart%20Mirror%20Phases.md): the working tracker. It shows the **current milestone**, each milestone's task list and "Done when" criteria, and the decisions log. Tick tasks and update the status table as work completes, and add new decisions to the log. (PLAN.md links to it as `PHASES.md`. That link is stale.)
 - [docs/DashboardUI.png](docs/DashboardUI.png): the chosen mirror design (Home page, Week ahead panel) at 2160 × 3840. Match it when you build mirror UI.
+- [docs/design/transitions.md](docs/design/transitions.md): the chosen page transition (Ebb and rise), with timings, easings and build rules. Follow it when the mirror changes pages (milestone 1.8).
 
 ## Current state
 
